@@ -8,7 +8,12 @@ static void online(const char* name="saved",uint32_t ip=123){WiFi.associate(name
 int main(int argc,char** argv){
     assert(argc==2);String scenario=argv[1];
     CredentialStore<decltype(LittleFS)> store(LittleFS);Credentials out{};
-    if(scenario=="bad-fs" || scenario=="blank-fs"){
+    if(scenario=="stale-sdk"){
+        WiFi.state=WL_CONNECTED;WiFi.ip=IPAddress(123);WiFi.ssid="legacy-sdk-network";
+        provisioningBegin();tick(0);
+        assert(WiFi.ap && WiFi.status()!=WL_CONNECTED && WiFi.starts==0);
+        assert(store.load(out)==LoadResult::Missing);
+    }else if(scenario=="bad-fs" || scenario=="blank-fs"){
         LittleFS.mountOk=false;if(scenario=="bad-fs")ESP.flash[0]=0;
         provisioningBegin();tick(0);assert(WiFi.ap && !LittleFS.autoFormat);
         assert(LittleFS.formats==(scenario=="blank-fs"?1:0));

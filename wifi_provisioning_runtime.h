@@ -62,7 +62,7 @@ inline void setupPortalRoutes(){
             else server.send(submitted==provisioning::SubmitResult::Invalid?400:409,"text/plain","Invalid or busy; retry after the current attempt");
             return;
         }
-        server.send(202,"text/html; charset=utf-8",F("<!doctype html><meta charset='utf-8'><p>已收到，正在验证。成功保存后热点关闭；若失败，请重连热点查看并重试。WiFi 成功不保证 MQTT 已连接。</p><pre id='status'></pre><a href='/wifi'>重新配置</a><script>setInterval(()=>fetch('/status').then(r=>r.text()).then(t=>document.getElementById('status').textContent=t).catch(()=>{}),1000)</script>"));
+        server.send(202,"text/html; charset=utf-8",F("<!doctype html><meta charset='utf-8'><p>已收到，正在验证。成功保存后热点关闭；若失败，请重连热点查看并重试。WiFi 成功不保证 MQTT 已连接。</p><pre id='status'></pre><a href='/wifi'>重新配置</a><script>setInterval(()=>fetch('/status').then(r=>r.json()).then(s=>{document.getElementById('status').textContent=s.busy?'正在验证或恢复旧网络，请稍候。':s.error==='storage_error'?'保存失败：设备存储异常，未保存新配置。':s.error?'新网络验证失败，请重新填写 WiFi 信息。':s.state==='saved'?'WiFi 已保存，热点即将关闭。':'等待配置。';}).catch(()=>{}),1000)</script>"));
     });
     server.on("/status",HTTP_ANY,[]{
         auto& server=*manager->server;
@@ -158,6 +158,8 @@ inline provisioning::SubmitResult provisioningSubmit(const provisioning::Credent
 inline void provisioningBegin(){
     using namespace provisioning_runtime;
     WiFi.persistent(false);WiFi.setAutoReconnect(false);WiFi.mode(WIFI_STA);
+    // Discard any already-connected SDK network before choosing application records.
+    WiFi.disconnect(false,false);
     configured=validConfiguration();
     if(!configured){result="configuration_error";Serial.println("Invalid WiFi provisioning configuration");return;}
     connectedHandler=WiFi.onStationModeConnected([](const WiFiEventStationModeConnected& event){
