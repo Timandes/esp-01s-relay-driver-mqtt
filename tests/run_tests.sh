@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build/tests
+python3 -m unittest discover -s tests -p 'test_*.py'
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined tests/discovery_policy_test.cpp -o build/tests/discovery_policy_test
+build/tests/discovery_policy_test
+for mode in manual mdns; do
+  for auth in none auth; do
+    flags=()
+    if [ "$mode" = mdns ]; then flags+=(-DMQTT_MDNS_DISCOVERY_ENABLED); fi
+    if [ "$auth" = auth ]; then flags+=(-DMQTT_AUTH_ENABLED); fi
+    c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes ${flags[@]+"${flags[@]}"} tests/runtime_test.cpp -o build/tests/runtime-test
+    build/tests/runtime-test
+  done
+done
+c++ -std=c++11 -Wall -Wextra -Werror -Itests/fakes -DLEGACY_CONFIG tests/runtime_test.cpp -o build/tests/legacy-test
+build/tests/legacy-test
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes -DMQTT_MDNS_DISCOVERY_ENABLED tests/runtime_regression_test.cpp -o build/tests/regression
+for scenario in srv-change zero-port remaining-address removed-backup same-ip same-ip-during-connect rapid-failures-led success-resets-retry; do
+  build/tests/regression "$scenario"
+done

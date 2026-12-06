@@ -1,3 +1,5 @@
 config.h
 configs/
 build/
+/.worktrees/
+__pycache__/

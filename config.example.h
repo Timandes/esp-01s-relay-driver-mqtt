@@ -23,7 +23,20 @@
 const char *WIFI_SSID = "";
 const char *WIFI_PASSWD = "";
 
+// 手工地址模式：主机名/IP 与端口分开配置。
 const char *MQTT_HOST = "192.168.1.2";
+#define MQTT_PORT 1883
+
+// 同一广播域内异步发现 _mqtt._tcp.local，默认关闭。
+//#define MQTT_MDNS_DISCOVERY_ENABLED
+// 留空接受首个完整候选；非空精确匹配服务实例名（不是主机名）。
+const char *MQTT_MDNS_SERVICE_INSTANCE = "";
+
+// 与地址模式独立；启用后允许显式空密码，不会降级为匿名。
+//#define MQTT_AUTH_ENABLED
+const char *MQTT_USERNAME = "";
+const char *MQTT_PASSWORD = "";
+
 const uint16_t MQTT_PAYLOAD_BUF_SIZE = 512;
 
 // 命令订阅

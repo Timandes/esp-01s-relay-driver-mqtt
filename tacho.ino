@@ -1,3 +1,4 @@
+#ifdef TACHO_ENABLED
 #include<Ticker.h>
 #include"tacho.h"
 
@@ -83,7 +84,7 @@ void tacho_init_home_assistant_device() {
     doc["device"]["name"] = HOME_ASSISTANT_DEVICE_NAME;
     doc["device"]["manufacturer"] = "Timandes White";
     doc["unit_of_measurement"] = "rpm";
-    doc["device_class"] = "speed";
+    // Rotational speed uses rpm; HA's speed device class only accepts linear speed units.
 
 
     String payload = "";
@@ -150,7 +151,9 @@ void tacho_pub_status() {
     Serial.println(payload.length());
 }
 
+volatile bool tachoStatusDue = false;
 void tacho_mqtt_status_pub_time_up() {
-    Serial.println("MQTT TACHO Status Pub time up");
-    tacho_pub_status();
+    tachoStatusDue = true;
 }
+
+#endif

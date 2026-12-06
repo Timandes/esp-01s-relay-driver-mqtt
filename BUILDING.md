@@ -10,6 +10,8 @@
 4. 安装所需库（ArduinoJson、PubSubClient）
 5. 如果启用PWM功能，还需要安装ESP8266_PWM库
 
+如果启用 MQTT 服务发现，使用包含 `ESP8266mDNS` 动态查询接口的 ESP8266 Core；本次验证版本为 3.1.2。该库随 Core 安装，无需额外安装发现库。
+
 ## 安装所需库
 
 在首次构建项目之前，您需要安装所需的库：
@@ -71,6 +73,8 @@ cp config.example.h config.h
 ```
 
 然后根据需要修改`config.h`中的配置值。
+
+MQTT 自动发现和认证分别由 `MQTT_MDNS_DISCOVERY_ENABLED`、`MQTT_AUTH_ENABLED` 启用，默认均关闭；发现时实例名可留空。配置项与验证说明见 [MQTT 服务发现报告](docs/mqtt-discovery-validation.md)。
 
 ## 可用的Make命令
 

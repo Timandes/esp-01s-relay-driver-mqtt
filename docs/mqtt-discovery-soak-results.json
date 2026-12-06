@@ -1,0 +1,911 @@
+{
+  "date": "2026-12-06",
+  "chip": "ESP8285",
+  "module": "ESP-01S",
+  "fqbn": "esp8266:esp8266:esp8285:eesz=1M64",
+  "active_test_seconds": 1831.14,
+  "telemetry_observation_seconds": 1837.222,
+  "injected_cycle_requests": 96,
+  "mqtt_connect_and_subscription_events": 99,
+  "wifi_rejoin_requests": 19,
+  "wifi_ip_events": 21,
+  "matched_recovered_cycles": 93,
+  "sample_count": 1811,
+  "startup_count": 1,
+  "checks": {
+    "no_reboots": true,
+    "complete_gpio_capture": true,
+    "gpio_within_tolerance": false,
+    "timer_edges_during_blocking_attempts": true,
+    "no_suspected_heap_loss": true
+  },
+  "case_results": {
+    "wifi_unavailable": {
+      "subscription_restored": true,
+      "restore_action_to_submitted_observed_ms": 6942.2,
+      "mqtt_failures": 0,
+      "wifi_ip_events": 1,
+      "blocking_attempt_count": 0,
+      "blocking_duration_ms": [],
+      "gpio_edges_in_blocking_attempt": []
+    },
+    "mqtt_tcp_refused": {
+      "subscription_restored": true,
+      "restore_action_to_submitted_observed_ms": 21543.5,
+      "mqtt_failures": 6,
+      "wifi_ip_events": 0,
+      "blocking_attempt_count": 0,
+      "blocking_duration_ms": [],
+      "gpio_edges_in_blocking_attempt": []
+    },
+    "mqtt_no_connack": {
+      "subscription_restored": true,
+      "restore_action_to_submitted_observed_ms": 26865.9,
+      "mqtt_failures": 6,
+      "wifi_ip_events": 0,
+      "blocking_attempt_count": 6,
+      "blocking_duration_ms": [
+        1010,
+        1010,
+        1004,
+        1006,
+        1005,
+        1005
+      ],
+      "gpio_edges_in_blocking_attempt": [
+        3,
+        4,
+        4,
+        4,
+        3,
+        3
+      ]
+    },
+    "mqtt_tcp_blackhole": {
+      "subscription_restored": true,
+      "restore_action_to_submitted_observed_ms": 26646.6,
+      "mqtt_failures": 6,
+      "wifi_ip_events": 0,
+      "blocking_attempt_count": 6,
+      "blocking_duration_ms": [
+        1003,
+        1003,
+        1004,
+        1004,
+        1003,
+        1003
+      ],
+      "gpio_edges_in_blocking_attempt": [
+        3,
+        4,
+        3,
+        4,
+        3,
+        3
+      ]
+    },
+    "mdns_service_absent": {
+      "subscription_restored": true,
+      "restore_action_to_submitted_observed_ms": 30997.7,
+      "mqtt_failures": 0,
+      "wifi_ip_events": 0,
+      "blocking_attempt_count": 0,
+      "blocking_duration_ms": [],
+      "gpio_edges_in_blocking_attempt": []
+    }
+  },
+  "led": {
+    "status": "evaluated",
+    "offline": {
+      "interval_count": 831,
+      "min_interval_ms": 1000,
+      "median_interval_ms": 1000,
+      "max_interval_ms": 1835
+    },
+    "connecting": {
+      "interval_count": 214,
+      "min_interval_ms": 299,
+      "median_interval_ms": 300.0,
+      "max_interval_ms": 310
+    },
+    "edge_count": 1475,
+    "capture_drops": 0,
+    "violations": [
+      {
+        "start": 83,
+        "end": 6128,
+        "state": 0,
+        "max_gap_ms": 1835,
+        "expected_ms": 1000,
+        "tolerance_ms": 100
+      },
+      {
+        "start": 37128,
+        "end": 64201,
+        "state": 0,
+        "max_gap_ms": 1402,
+        "expected_ms": 1000,
+        "tolerance_ms": 100
+      }
+    ]
+  },
+  "heap": {
+    "minimum_sampled_free_bytes": 42744,
+    "minimum_timer_sampled_free_bytes": 42328,
+    "maximum_sampled_free_bytes": 47752,
+    "minimum_largest_block_bytes": 39112,
+    "maximum_fragmentation_percent": 10,
+    "matched_cycle_points": [
+      {
+        "cycle": 1,
+        "type": "closed",
+        "free": 44712.0,
+        "largest": 42104.0,
+        "host_s": 541.184
+      },
+      {
+        "cycle": 2,
+        "type": "silent",
+        "free": 44128.0,
+        "largest": 42104.0,
+        "host_s": 556.5136
+      },
+      {
+        "cycle": 3,
+        "type": "closed",
+        "free": 44064.0,
+        "largest": 42104.0,
+        "host_s": 569.6024
+      },
+      {
+        "cycle": 4,
+        "type": "silent",
+        "free": 43852.0,
+        "largest": 42104.0,
+        "host_s": 584.852
+      },
+      {
+        "cycle": 5,
+        "type": "wifi",
+        "free": 44176.0,
+        "largest": 41792.0,
+        "host_s": 597.8978
+      },
+      {
+        "cycle": 6,
+        "type": "silent",
+        "free": 43196.0,
+        "largest": 42208.0,
+        "host_s": 612.2247
+      },
+      {
+        "cycle": 7,
+        "type": "closed",
+        "free": 43204.0,
+        "largest": 42208.0,
+        "host_s": 626.2865
+      },
+      {
+        "cycle": 8,
+        "type": "silent",
+        "free": 43296.0,
+        "largest": 42208.0,
+        "host_s": 640.5559
+      },
+      {
+        "cycle": 9,
+        "type": "closed",
+        "free": 42932.0,
+        "largest": 41740.0,
+        "host_s": 653.5929
+      },
+      {
+        "cycle": 11,
+        "type": "closed",
+        "free": 43468.0,
+        "largest": 43004.0,
+        "host_s": 674.723
+      },
+      {
+        "cycle": 12,
+        "type": "silent",
+        "free": 43680.0,
+        "largest": 43352.0,
+        "host_s": 689.1115
+      },
+      {
+        "cycle": 13,
+        "type": "closed",
+        "free": 43468.0,
+        "largest": 42800.0,
+        "host_s": 703.179
+      },
+      {
+        "cycle": 14,
+        "type": "silent",
+        "free": 43552.0,
+        "largest": 42944.0,
+        "host_s": 717.4866
+      },
+      {
+        "cycle": 15,
+        "type": "wifi",
+        "free": 43800.0,
+        "largest": 41816.0,
+        "host_s": 730.5221
+      },
+      {
+        "cycle": 16,
+        "type": "silent",
+        "free": 43424.0,
+        "largest": 41816.0,
+        "host_s": 746.0356
+      },
+      {
+        "cycle": 17,
+        "type": "closed",
+        "free": 43480.0,
+        "largest": 41816.0,
+        "host_s": 758.0988
+      },
+      {
+        "cycle": 18,
+        "type": "silent",
+        "free": 43460.0,
+        "largest": 41816.0,
+        "host_s": 774.6141
+      },
+      {
+        "cycle": 19,
+        "type": "closed",
+        "free": 43360.0,
+        "largest": 41816.0,
+        "host_s": 787.6634
+      },
+      {
+        "cycle": 20,
+        "type": "wifi",
+        "free": 44200.0,
+        "largest": 43376.0,
+        "host_s": 798.7145
+      },
+      {
+        "cycle": 21,
+        "type": "closed",
+        "free": 43180.0,
+        "largest": 42272.0,
+        "host_s": 812.7862
+      },
+      {
+        "cycle": 22,
+        "type": "silent",
+        "free": 42880.0,
+        "largest": 41656.0,
+        "host_s": 827.1289
+      },
+      {
+        "cycle": 23,
+        "type": "closed",
+        "free": 43296.0,
+        "largest": 42856.0,
+        "host_s": 840.1717
+      },
+      {
+        "cycle": 24,
+        "type": "silent",
+        "free": 43272.0,
+        "largest": 42636.0,
+        "host_s": 855.507
+      },
+      {
+        "cycle": 25,
+        "type": "wifi",
+        "free": 43792.0,
+        "largest": 42936.0,
+        "host_s": 869.5759
+      },
+      {
+        "cycle": 26,
+        "type": "silent",
+        "free": 43560.0,
+        "largest": 43156.0,
+        "host_s": 884.9734
+      },
+      {
+        "cycle": 27,
+        "type": "closed",
+        "free": 43040.0,
+        "largest": 42576.0,
+        "host_s": 897.0269
+      },
+      {
+        "cycle": 28,
+        "type": "silent",
+        "free": 43408.0,
+        "largest": 41920.0,
+        "host_s": 913.2146
+      },
+      {
+        "cycle": 29,
+        "type": "closed",
+        "free": 43204.0,
+        "largest": 42352.0,
+        "host_s": 926.2591
+      },
+      {
+        "cycle": 30,
+        "type": "wifi",
+        "free": 44156.0,
+        "largest": 41680.0,
+        "host_s": 940.3281
+      },
+      {
+        "cycle": 31,
+        "type": "closed",
+        "free": 43196.0,
+        "largest": 41212.0,
+        "host_s": 952.4041
+      },
+      {
+        "cycle": 32,
+        "type": "silent",
+        "free": 42932.0,
+        "largest": 41212.0,
+        "host_s": 968.6847
+      },
+      {
+        "cycle": 33,
+        "type": "closed",
+        "free": 42880.0,
+        "largest": 41680.0,
+        "host_s": 981.7646
+      },
+      {
+        "cycle": 34,
+        "type": "silent",
+        "free": 43204.0,
+        "largest": 41264.0,
+        "host_s": 995.9495
+      },
+      {
+        "cycle": 35,
+        "type": "wifi",
+        "free": 43792.0,
+        "largest": 41984.0,
+        "host_s": 1011.033
+      },
+      {
+        "cycle": 36,
+        "type": "silent",
+        "free": 42984.0,
+        "largest": 41480.0,
+        "host_s": 1025.4182
+      },
+      {
+        "cycle": 37,
+        "type": "closed",
+        "free": 43204.0,
+        "largest": 41480.0,
+        "host_s": 1037.4695
+      },
+      {
+        "cycle": 38,
+        "type": "silent",
+        "free": 43340.0,
+        "largest": 41480.0,
+        "host_s": 1052.6538
+      },
+      {
+        "cycle": 39,
+        "type": "closed",
+        "free": 43424.0,
+        "largest": 41480.0,
+        "host_s": 1065.7088
+      },
+      {
+        "cycle": 40,
+        "type": "wifi",
+        "free": 44140.0,
+        "largest": 43424.0,
+        "host_s": 1079.8007
+      },
+      {
+        "cycle": 41,
+        "type": "closed",
+        "free": 43376.0,
+        "largest": 42452.0,
+        "host_s": 1092.8736
+      },
+      {
+        "cycle": 42,
+        "type": "silent",
+        "free": 42932.0,
+        "largest": 42352.0,
+        "host_s": 1108.2854
+      },
+      {
+        "cycle": 43,
+        "type": "closed",
+        "free": 42932.0,
+        "largest": 42028.0,
+        "host_s": 1121.3365
+      },
+      {
+        "cycle": 44,
+        "type": "silent",
+        "free": 43248.0,
+        "largest": 41784.0,
+        "host_s": 1134.8438
+      },
+      {
+        "cycle": 45,
+        "type": "wifi",
+        "free": 43464.0,
+        "largest": 41760.0,
+        "host_s": 1148.9364
+      },
+      {
+        "cycle": 46,
+        "type": "silent",
+        "free": 42932.0,
+        "largest": 41536.0,
+        "host_s": 1165.2735
+      },
+      {
+        "cycle": 47,
+        "type": "closed",
+        "free": 43296.0,
+        "largest": 42088.0,
+        "host_s": 1178.3065
+      },
+      {
+        "cycle": 48,
+        "type": "silent",
+        "free": 43248.0,
+        "largest": 42456.0,
+        "host_s": 1193.5409
+      },
+      {
+        "cycle": 49,
+        "type": "closed",
+        "free": 43364.0,
+        "largest": 42216.0,
+        "host_s": 1205.6151
+      },
+      {
+        "cycle": 51,
+        "type": "closed",
+        "free": 43132.0,
+        "largest": 42088.0,
+        "host_s": 1223.6967
+      },
+      {
+        "cycle": 52,
+        "type": "silent",
+        "free": 43352.0,
+        "largest": 42828.0,
+        "host_s": 1237.8452
+      },
+      {
+        "cycle": 53,
+        "type": "closed",
+        "free": 43552.0,
+        "largest": 43028.0,
+        "host_s": 1251.9053
+      },
+      {
+        "cycle": 54,
+        "type": "silent",
+        "free": 42984.0,
+        "largest": 42008.0,
+        "host_s": 1267.323
+      },
+      {
+        "cycle": 55,
+        "type": "wifi",
+        "free": 43656.0,
+        "largest": 42376.0,
+        "host_s": 1280.3706
+      },
+      {
+        "cycle": 56,
+        "type": "silent",
+        "free": 43508.0,
+        "largest": 42288.0,
+        "host_s": 1295.4931
+      },
+      {
+        "cycle": 57,
+        "type": "closed",
+        "free": 42932.0,
+        "largest": 41820.0,
+        "host_s": 1307.546
+      },
+      {
+        "cycle": 58,
+        "type": "silent",
+        "free": 43696.0,
+        "largest": 42288.0,
+        "host_s": 1323.735
+      },
+      {
+        "cycle": 59,
+        "type": "closed",
+        "free": 43424.0,
+        "largest": 42288.0,
+        "host_s": 1336.8117
+      },
+      {
+        "cycle": 60,
+        "type": "wifi",
+        "free": 43792.0,
+        "largest": 43008.0,
+        "host_s": 1350.8665
+      },
+      {
+        "cycle": 61,
+        "type": "closed",
+        "free": 43040.0,
+        "largest": 41952.0,
+        "host_s": 1363.9065
+      },
+      {
+        "cycle": 62,
+        "type": "silent",
+        "free": 43348.0,
+        "largest": 42616.0,
+        "host_s": 1379.2642
+      },
+      {
+        "cycle": 63,
+        "type": "closed",
+        "free": 43228.0,
+        "largest": 42196.0,
+        "host_s": 1391.3244
+      },
+      {
+        "cycle": 64,
+        "type": "silent",
+        "free": 42932.0,
+        "largest": 41884.0,
+        "host_s": 1407.6493
+      },
+      {
+        "cycle": 65,
+        "type": "wifi",
+        "free": 43740.0,
+        "largest": 41436.0,
+        "host_s": 1421.7309
+      },
+      {
+        "cycle": 66,
+        "type": "silent",
+        "free": 43204.0,
+        "largest": 41904.0,
+        "host_s": 1434.9986
+      },
+      {
+        "cycle": 67,
+        "type": "closed",
+        "free": 42932.0,
+        "largest": 41436.0,
+        "host_s": 1449.0413
+      },
+      {
+        "cycle": 68,
+        "type": "silent",
+        "free": 43196.0,
+        "largest": 41904.0,
+        "host_s": 1463.4947
+      },
+      {
+        "cycle": 69,
+        "type": "closed",
+        "free": 43012.0,
+        "largest": 41100.0,
+        "host_s": 1475.5554
+      },
+      {
+        "cycle": 70,
+        "type": "wifi",
+        "free": 43792.0,
+        "largest": 41504.0,
+        "host_s": 1488.6162
+      },
+      {
+        "cycle": 71,
+        "type": "closed",
+        "free": 43284.0,
+        "largest": 41504.0,
+        "host_s": 1501.6685
+      },
+      {
+        "cycle": 72,
+        "type": "silent",
+        "free": 43696.0,
+        "largest": 41504.0,
+        "host_s": 1517.0986
+      },
+      {
+        "cycle": 73,
+        "type": "closed",
+        "free": 42880.0,
+        "largest": 41504.0,
+        "host_s": 1529.1629
+      },
+      {
+        "cycle": 74,
+        "type": "silent",
+        "free": 42932.0,
+        "largest": 41036.0,
+        "host_s": 1544.6075
+      },
+      {
+        "cycle": 76,
+        "type": "silent",
+        "free": 43560.0,
+        "largest": 42560.0,
+        "host_s": 1565.5576
+      },
+      {
+        "cycle": 77,
+        "type": "closed",
+        "free": 43472.0,
+        "largest": 42144.0,
+        "host_s": 1578.6189
+      },
+      {
+        "cycle": 78,
+        "type": "silent",
+        "free": 43696.0,
+        "largest": 42560.0,
+        "host_s": 1594.0739
+      },
+      {
+        "cycle": 79,
+        "type": "closed",
+        "free": 43696.0,
+        "largest": 42560.0,
+        "host_s": 1607.1274
+      },
+      {
+        "cycle": 80,
+        "type": "wifi",
+        "free": 43792.0,
+        "largest": 42616.0,
+        "host_s": 1621.2113
+      },
+      {
+        "cycle": 81,
+        "type": "closed",
+        "free": 43072.0,
+        "largest": 40336.0,
+        "host_s": 1634.2576
+      },
+      {
+        "cycle": 82,
+        "type": "silent",
+        "free": 42984.0,
+        "largest": 41008.0,
+        "host_s": 1648.5365
+      },
+      {
+        "cycle": 83,
+        "type": "closed",
+        "free": 43540.0,
+        "largest": 42200.0,
+        "host_s": 1661.599
+      },
+      {
+        "cycle": 84,
+        "type": "silent",
+        "free": 43152.0,
+        "largest": 41952.0,
+        "host_s": 1675.7557
+      },
+      {
+        "cycle": 85,
+        "type": "wifi",
+        "free": 43732.0,
+        "largest": 42880.0,
+        "host_s": 1689.7862
+      },
+      {
+        "cycle": 86,
+        "type": "silent",
+        "free": 43204.0,
+        "largest": 41712.0,
+        "host_s": 1705.0341
+      },
+      {
+        "cycle": 87,
+        "type": "closed",
+        "free": 43284.0,
+        "largest": 42404.0,
+        "host_s": 1718.0641
+      },
+      {
+        "cycle": 88,
+        "type": "silent",
+        "free": 43408.0,
+        "largest": 42384.0,
+        "host_s": 1733.3947
+      },
+      {
+        "cycle": 89,
+        "type": "closed",
+        "free": 43204.0,
+        "largest": 41984.0,
+        "host_s": 1746.4312
+      },
+      {
+        "cycle": 90,
+        "type": "wifi",
+        "free": 43852.0,
+        "largest": 42632.0,
+        "host_s": 1760.5292
+      },
+      {
+        "cycle": 91,
+        "type": "closed",
+        "free": 43444.0,
+        "largest": 42844.0,
+        "host_s": 1773.5797
+      },
+      {
+        "cycle": 92,
+        "type": "silent",
+        "free": 43696.0,
+        "largest": 43048.0,
+        "host_s": 1788.931
+      },
+      {
+        "cycle": 93,
+        "type": "closed",
+        "free": 43552.0,
+        "largest": 42640.0,
+        "host_s": 1802.0309
+      },
+      {
+        "cycle": 94,
+        "type": "silent",
+        "free": 43284.0,
+        "largest": 42252.0,
+        "host_s": 1817.5046
+      },
+      {
+        "cycle": 95,
+        "type": "wifi",
+        "free": 44004.0,
+        "largest": 42844.0,
+        "host_s": 1832.5535
+      },
+      {
+        "cycle": 96,
+        "type": "silent",
+        "free": 42932.0,
+        "largest": 41696.0,
+        "host_s": 1847.8015
+      }
+    ],
+    "matched_trends": {
+      "closed": {
+        "free": {
+          "points": 38,
+          "start_median_bytes": 44064.0,
+          "end_median_bytes": 43444.0,
+          "end_minus_start_bytes": -620.0,
+          "bytes_per_matched_recovery": -6.911,
+          "suspected_continuous_loss": false,
+          "recent_points": 19,
+          "recent_end_minus_start_bytes": 80.0,
+          "recent_bytes_per_matched_recovery": 12.147,
+          "recent_suspected_continuous_loss": false
+        },
+        "largest": {
+          "points": 38,
+          "start_median_bytes": 42104.0,
+          "end_median_bytes": 42640.0,
+          "end_minus_start_bytes": 536.0,
+          "bytes_per_matched_recovery": -6.215,
+          "suspected_continuous_loss": false,
+          "recent_points": 19,
+          "recent_end_minus_start_bytes": 424.0,
+          "recent_bytes_per_matched_recovery": 3.628,
+          "recent_suspected_continuous_loss": false
+        }
+      },
+      "silent": {
+        "free": {
+          "points": 39,
+          "start_median_bytes": 43852.0,
+          "end_median_bytes": 43284.0,
+          "end_minus_start_bytes": -568.0,
+          "bytes_per_matched_recovery": -5.98,
+          "suspected_continuous_loss": false,
+          "recent_points": 20,
+          "recent_end_minus_start_bytes": 36.0,
+          "recent_bytes_per_matched_recovery": -1.356,
+          "recent_suspected_continuous_loss": false
+        },
+        "largest": {
+          "points": 39,
+          "start_median_bytes": 42104.0,
+          "end_median_bytes": 42252.0,
+          "end_minus_start_bytes": 148.0,
+          "bytes_per_matched_recovery": -6.09,
+          "suspected_continuous_loss": false,
+          "recent_points": 20,
+          "recent_end_minus_start_bytes": -204.0,
+          "recent_bytes_per_matched_recovery": -15.826,
+          "recent_suspected_continuous_loss": false
+        }
+      },
+      "wifi": {
+        "free": {
+          "points": 16,
+          "start_median_bytes": 44176.0,
+          "end_median_bytes": 43852.0,
+          "end_minus_start_bytes": -324.0,
+          "bytes_per_matched_recovery": -15.753,
+          "suspected_continuous_loss": false,
+          "recent_points": 8,
+          "recent_end_minus_start_bytes": 112.0,
+          "recent_bytes_per_matched_recovery": 32.286,
+          "recent_suspected_continuous_loss": false
+        },
+        "largest": {
+          "points": 16,
+          "start_median_bytes": 41816.0,
+          "end_median_bytes": 42844.0,
+          "end_minus_start_bytes": 1028.0,
+          "bytes_per_matched_recovery": 19.776,
+          "suspected_continuous_loss": false,
+          "recent_points": 8,
+          "recent_end_minus_start_bytes": 468.0,
+          "recent_bytes_per_matched_recovery": 81.429,
+          "recent_suspected_continuous_loss": false
+        }
+      }
+    },
+    "expected_types": [
+      "closed",
+      "silent",
+      "wifi"
+    ],
+    "insufficient_types": [],
+    "status": "evaluated",
+    "trend_rule": "At least 4 matched cycles; first/last 3 medians decrease >=512 bytes and fitted slope <=-16 bytes per matched recovery flags suspected loss in either whole or recent half window."
+  },
+  "blocking_attempts": {
+    "count": 90,
+    "missing_edges": 0
+  },
+  "production_firmware_restored": true,
+  "normal_status_verified_after_restore": true,
+  "diagnostic_image": {
+    "bin_bytes": 316048,
+    "sha256": "79d2304e2f4fdcb1eba8122c66a2da66688e354d7c3e5b5d355d865f2079e17b",
+    "ram_bytes": 31736,
+    "ram_report_capacity_bytes": 80192,
+    "iram_bytes": 60707,
+    "iram_report_capacity_bytes": 65536,
+    "flash_code_bytes": 279664,
+    "flash_code_report_capacity_bytes": 1048576,
+    "filesystem_offset_bytes": 962560,
+    "irom_capacity_bytes": 958448,
+    "remaining_before_fs_bytes": 646512,
+    "remaining_irom_bytes": 678784
+  },
+  "normal_image": {
+    "bin_bytes": 312912,
+    "sha256": "b18a9686d3fd75c6b7267de4560b1e6cdf4a1443d163ad2dce1b59645f1529f0",
+    "fqbn": "esp8266:esp8266:esp8285:eesz=1M64"
+  },
+  "limitations": [
+    "GPIO2 digitalRead timing, not external logic-analyzer or optical measurement",
+    "Heap minimum sampled every 100ms; busy SDK can delay sampling",
+    "No claim of absence of slower leaks or multi-hour/day stability",
+    "Basic configuration only: PWM/TACHO/Home Assistant disabled"
+  ]
+}

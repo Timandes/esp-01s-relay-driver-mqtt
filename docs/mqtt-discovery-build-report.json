@@ -1,0 +1,130 @@
+{
+  "baseline_revision": "44c7f59af551953677c0661128575a6b0cbd94f0",
+  "source_revision": "f47e83648e763c46b112ca01f0e0f26c2ad0d39d",
+  "fqbn": "esp8266:esp8266:generic:eesz=1M64",
+  "cli_version": "arduino-cli  Version: 1.3.1 Commit: 08ff7e2b Date: 2025-08-28T13:51:41Z",
+  "builds": {
+    "A": {
+      "bin_bytes": 285504,
+      "sha256": "94816c1a64f515136eb97b0004610b5cd243fdd891ba6a85e4fb3aedf3c4cb30",
+      "ram_bytes": 28932,
+      "ram_report_capacity_bytes": 80192,
+      "iram_bytes": 60331,
+      "iram_report_capacity_bytes": 65536,
+      "flash_code_bytes": 250988,
+      "flash_code_report_capacity_bytes": 1048576,
+      "filesystem_offset_bytes": 962560,
+      "irom_capacity_bytes": 958448,
+      "remaining_before_fs_bytes": 677056,
+      "remaining_irom_bytes": 707460
+    },
+    "B": {
+      "bin_bytes": 287392,
+      "sha256": "7fed0b93d67223ee0a10b020f1c048e3d7238ab7fcdaf67324c119364ac0602c",
+      "ram_bytes": 28796,
+      "ram_report_capacity_bytes": 80192,
+      "iram_bytes": 60331,
+      "iram_report_capacity_bytes": 65536,
+      "flash_code_bytes": 252928,
+      "flash_code_report_capacity_bytes": 1048576,
+      "filesystem_offset_bytes": 962560,
+      "irom_capacity_bytes": 958448,
+      "remaining_before_fs_bytes": 675168,
+      "remaining_irom_bytes": 705520
+    },
+    "C": {
+      "bin_bytes": 312912,
+      "sha256": "513433a590ea393cd797dad1ff331d1b755aec2990ea0f34770f98c3f45876fe",
+      "ram_bytes": 30236,
+      "ram_report_capacity_bytes": 80192,
+      "iram_bytes": 60699,
+      "iram_report_capacity_bytes": 65536,
+      "flash_code_bytes": 276812,
+      "flash_code_report_capacity_bytes": 1048576,
+      "filesystem_offset_bytes": 962560,
+      "irom_capacity_bytes": 958448,
+      "remaining_before_fs_bytes": 649648,
+      "remaining_irom_bytes": 681636
+    },
+    "D": {
+      "bin_bytes": 312928,
+      "sha256": "f94e1db40d3474e7e7fcf52d2c52a57d139238e60deb9bfb90d9f498e38d0cdd",
+      "ram_bytes": 30244,
+      "ram_report_capacity_bytes": 80192,
+      "iram_bytes": 60699,
+      "iram_report_capacity_bytes": 65536,
+      "flash_code_bytes": 276828,
+      "flash_code_report_capacity_bytes": 1048576,
+      "filesystem_offset_bytes": 962560,
+      "irom_capacity_bytes": 958448,
+      "remaining_before_fs_bytes": 649632,
+      "remaining_irom_bytes": 681620
+    },
+    "manual-auth": {
+      "bin_bytes": 287408,
+      "sha256": "7fb93491186e1709f5d2cb352a5cf968d272cf6d36d44f649409db074de7c5b6",
+      "ram_bytes": 28804,
+      "ram_report_capacity_bytes": 80192,
+      "iram_bytes": 60331,
+      "iram_report_capacity_bytes": 65536,
+      "flash_code_bytes": 252944,
+      "flash_code_report_capacity_bytes": 1048576,
+      "filesystem_offset_bytes": 962560,
+      "irom_capacity_bytes": 958448,
+      "remaining_before_fs_bytes": 675152,
+      "remaining_irom_bytes": 705504
+    },
+    "all-features": {
+      "bin_bytes": 325520,
+      "sha256": "a2f49605340864895dceb9c1995801c92ee65836afc86354f3e1c3b8950743d4",
+      "ram_bytes": 32384,
+      "ram_report_capacity_bytes": 80192,
+      "iram_bytes": 61463,
+      "iram_report_capacity_bytes": 65536,
+      "flash_code_bytes": 287852,
+      "flash_code_report_capacity_bytes": 1048576,
+      "filesystem_offset_bytes": 962560,
+      "irom_capacity_bytes": 958448,
+      "remaining_before_fs_bytes": 637040,
+      "remaining_irom_bytes": 670596
+    },
+    "legacy-config": {
+      "bin_bytes": 287360,
+      "sha256": "b68b0398c415ed4cf72b0e19b87e2fa22f7c23ecf35642da00f1071ba96dfa4d",
+      "ram_bytes": 28776,
+      "ram_report_capacity_bytes": 80192,
+      "iram_bytes": 60331,
+      "iram_report_capacity_bytes": 65536,
+      "flash_code_bytes": 252928,
+      "flash_code_report_capacity_bytes": 1048576,
+      "filesystem_offset_bytes": 962560,
+      "irom_capacity_bytes": 958448,
+      "remaining_before_fs_bytes": 675200,
+      "remaining_irom_bytes": 705520
+    }
+  },
+  "bin_deltas_bytes": {
+    "B-A": 1888,
+    "C-B": 25520,
+    "D-C": 16,
+    "D-A": 27424
+  },
+  "core": "esp8266:esp8266@3.1.2",
+  "libraries": {
+    "PubSubClient": "2.8",
+    "ESP8266_PWM": "1.2.4",
+    "ArduinoJson": "7.4.1"
+  },
+  "compiler": "ESPHome xtensa-lx106-elf GCC 10.3.0-esphome.4, darwin_arm64",
+  "compiler_archive_sha256": "b6e142375368b75cffaf2002f395442dacc7e34d6a6e9fd9836f69f8292dc432",
+  "physical_flash_capacity": "not measured; FQBN selects 1 MiB with 64 KiB filesystem",
+  "source_sha256": {
+    "config.example.h": "e2f913ed9610e88a4d6872a2174a1633de7e28e93ca9b8bfbb0aec5043b4e716",
+    "mqtt_discovery_policy.h": "9e21ddd7d08f172eb1415cd1043e05e48d31080030a30d72a4d3d23b699181f6",
+    "mqtt_runtime.h": "8e777eefe44fbdf891cc364cbc4ec2dc0bb51708ad026031afa1551f7b4c34c1",
+    "tacho.h": "a6d102abca4f307375274c954ac98c55027de07ac0f1db8a6b1d4a1f751be8ac",
+    "tacho.ino": "38569ca84de93b87c1f768303ffff91126e4ff3f87f01f2d19452631a40f1631",
+    "wake-up.ino": "43e7870a8398feeca2db686881b4e8de0f8fb0c87c165135a1003214e20a2dfe"
+  },
+  "measurement_started_at_revision": "f4609719479da3dfbb9c5f3bdd18b433f471fe09"
+}
