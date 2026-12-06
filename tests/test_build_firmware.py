@@ -36,8 +36,9 @@ class BuildOptionsTest(unittest.TestCase):
             cfg=root/'synthetic.h'; cfg.write_text('SYNTHETIC')
             with patch.object(module.subprocess,'run') as run:
                 run.return_value.returncode=0
-                module.build('arduino-cli',cfg,root/'out',src,build_properties=['compiler.cpp.extra_flags=-DWM_NODEBUG'],libraries=['/tmp/library with spaces'])
+                module.build('arduino-cli',cfg,root/'out',src,build_properties=['compiler.cpp.extra_flags=-DWM_NODEBUG'],libraries=['/tmp/library with spaces'],verbose=True)
             args=run.call_args.args[0]
+            self.assertIn('--verbose',args)
             self.assertEqual(args[args.index('--build-property')+1],'compiler.cpp.extra_flags=-DWM_NODEBUG')
             self.assertEqual(args[args.index('--library')+1],'/tmp/library with spaces')
 

@@ -1,5 +1,13 @@
 # ChangeLog
 
+## Unreleased
+
+### 新增
+
+- 可选 WiFiManager 热点配网：首次无配置立即开启、WiFi 连续失联后自动开启，热点使用编译时配置的 WPA2 密码。
+- 新 WiFi 验证后才保存至 LittleFS 双槽记录；试连或保存失败时恢复旧配置，MQTT 不可用不触发 WiFi 回退。
+- 独立 MQTT 配网命令主题及 Home Assistant“修改 WiFi”按钮，与 GPIO/PWM 控制命令分开。
+
 ## 0.5.0 — 2026-12-06
 
 ### 新增

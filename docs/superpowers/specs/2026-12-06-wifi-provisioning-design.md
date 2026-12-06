@@ -1,4 +1,4 @@
-# WiFi 配网方案（待审阅，尚未实施）
+# WiFi 配网方案（已实施，待实机验收）
 
 ## 要点
 
@@ -10,7 +10,7 @@
 - WiFi 成功以获取 IPv4 并稳定连接为准，与 MQTT 是否可用分开判断。
 - 本次不增加或迁移 PWM 持久化；LittleFS 仅用于本方案的 WiFi 有效配置。
 - 完整配置清单见第 1 节；主动改网使用 HA“修改 WiFi”按钮或独立 MQTT 配网主题。
-- 下述时限和存储方式是本稿建议；仅讨论设计，尚未实施。原构建方式、MQTT 主题和控制功能不做无关改动。
+- 软件实现与验证已完成；真实配网、断电、LED 时序和长期堆稳定性仍待实机验收，详见 [验证报告](../../wifi-provisioning-validation.md)。
 
 ## 1. 范围与配置清单
 
@@ -20,12 +20,12 @@
 
 ### 新增、修改的本地配置
 
-以下为拟定名称与建议默认值，尚未写入代码。配网功能默认关闭以兼容现有设备配置；启用后不再依赖固件中的目标 WiFi 凭据。
+以下为已实施的配置名称与默认值。配网功能默认关闭以兼容现有设备配置；启用后不再依赖固件中的目标 WiFi 凭据。
 
 | 类型 | 名称 | 示例 / 建议默认值 | 用途与约束 |
 | --- | --- | --- | --- |
 | 新增开关 | `WIFI_PROVISIONING_ENABLED` | `#define WIFI_PROVISIONING_ENABLED` | 定义即启用，模板默认注释；关闭时不引入门户和 LittleFS 配网逻辑，保留原 WiFi 连接方式 |
-| 新增常量 | `WIFI_CONFIG_AP_PASSWORD` | `const char *WIFI_CONFIG_AP_PASSWORD = "ExampleOnly123";` | 热点 WPA2 密码，启用时必填，8–63 个 ASCII 字符；非法或空值不能退回开放热点，示例不是实际口令 |
+| 新增常量 | `WIFI_CONFIG_AP_PASSWORD` | `const char *WIFI_CONFIG_AP_PASSWORD = "ExampleOnly123";` | 热点 WPA2 密码，启用时必填，8–63 个可打印 ASCII 字符；非法或空值不能退回开放热点，示例不是实际口令 |
 | 新增常量 | `WIFI_CONFIG_MQTT_COMMAND_TOPIC` | `const char *WIFI_CONFIG_MQTT_COMMAND_TOPIC = "devices/device001/wifi/cmd";` | 每设备独立的配网命令主题；非空、无通配符、不与现有业务命令主题相同 |
 | 新增常量 | `WIFI_CONFIG_OFFLINE_TIMEOUT_MS` | `const uint32_t WIFI_CONFIG_OFFLINE_TIMEOUT_MS = 180000;` | 使用有效配置后 WiFi 连续失联多久开启热点；首次无配置不等待 |
 | 新增常量 | `WIFI_CONFIG_PORTAL_TIMEOUT_MS` | `const uint32_t WIFI_CONFIG_PORTAL_TIMEOUT_MS = 600000;` | 主动门户等待提交的时限；首次及失联恢复门户不限时，试连/回退期间改用连接时限 |
@@ -98,7 +98,7 @@ WiFiManager 原生保存路径会设置 `WiFi.persistent(true)` 并调用 `WiFi.
 
 门户使用非阻塞 `startConfigPortal()/process()`；这不代表扫描、HTTP 和 SDK 调用完全无阻塞。需要实机测量 LED、PWM 与测速行为，不能以 API 名称代替验收。
 
-主循环示意如下，函数名仅说明职责，不是已实施的接口：
+主循环按下列职责组织（省略条件编译及原有 10ms 循环间隔）：
 
 ```cpp
 void loop() {
@@ -134,7 +134,7 @@ LittleFS 提供断电恢复机制，最终仍需覆盖写入、关闭、重命�
 - 该主题接受精确匹配、区分大小写的纯文本 payload `WiFiConfig`（无引号、无 JSON、无换行），发布时 `retain=false`；HA 的“修改 WiFi”按钮使用该独立主题发送同一消息。这里只打开入口，不清除凭据或立即切网；重复打开不重置门户时限、不打断试连或回退。发布端和设备分别需要此主题的发布、订阅权限。
 - 接收时先分流配网主题：合法 payload 请求打开入口，其他 payload 忽略；两种情况均结束处理，不进入 GPIO 或 PWM 分支。在其他主题收到 `WiFiConfig` 也直接忽略，避免进入 PWM 数值转换。原 `MQTT_COMMAND_TOPIC` 的 `ON`、`OFF`、`ComputerOn` 继续负责 GPIO 开关控制。
 - 仅保留设备热点的 WPA2-PSK 密码，由本地设备配置 `WIFI_CONFIG_AP_PASSWORD` 编译进固件；它与待连接路由器的 WiFi 密码分开，不提交真实值至 Git。支持每台设备分别配置，不要求贴实体标签；密码由使用者保存，需要更换时重新编译/烧录。
-- 配网功能开启时必须提供合法热点密码（8–63 个 ASCII 字符），不允许空值退回开放热点。手机输入热点密码连接后，网页不再要求第二个口令。
+- 配网功能开启时必须提供合法热点密码（8–63 个可打印 ASCII 字符），不允许空值退回开放热点。手机输入热点密码连接后，网页不再要求第二个口令。
 - 因为取消网页认证，HTTP 服务必须绑定设备热点地址，并对修改请求验证来源为已关联的热点客户端；原 WiFi/局域网地址不提供配网页或配置接口。不能仅凭门户处于开启状态就接受任意接口的请求。
 - 目标 WiFi 密码仅通过 POST 提交，不放入 URL、日志、MQTT 或状态回包。网页提交只在配网模式有效；正常在线不开配置入口，关闭门户时一并关闭 HTTP/DNS 服务。
 - 固件无需填写目标 WiFi 的 SSID/密码；MQTT 地址发现、认证及既有业务主题保持原方案。
@@ -153,6 +153,8 @@ LittleFS 提供断电恢复机制，最终仍需覆盖写入、关闭、重命�
 
 另外覆盖隐藏 SSID、无密码目标网络、计时回绕、挂载失败不格式化、重启选槽、升级保留记录及完整擦除后的首次配网。长期重连和扫描/写 Flash 期间，检查 LED 间隔、PWM/测速、空闲堆及最大可分配块是否稳定，不以静态 RAM 代替运行期测量。
 
-已测的 `WM_NODEBUG` 门户原型是 383424 字节，比实际配置 0.5.0 基线 325520 字节增加 57904；它不包含本稿的提交适配、LittleFS 和回退状态机，不能当作最终体积。实施后须以同配置干净构建重新报告主 bin、静态 RAM、IRAM及运行期堆峰值，并确认库确实按 `WM_NODEBUG` 编译。设计稿不包含任何实际凭据。
+历史测量的 `WM_NODEBUG` 门户原型是 383424 字节，比实际配置 0.5.0 基线 325520 字节增加 57904；它不包含本稿的提交适配、LittleFS 和回退状态机，不能当作最终体积。实施后须以同配置干净构建重新报告主 bin、静态 RAM、IRAM及运行期堆峰值，并确认库确实按 `WM_NODEBUG` 编译。设计稿不包含任何实际凭据。
+
+完整实现的同一合成配置测量：配网关闭 325520 字节，开启 421680 字节，增量 96160 字节；关闭模式相对 0.5.0 增量为 0。此值包含本稿全部功能，详见 [验证报告](../../wifi-provisioning-validation.md)；尚无运行期堆峰值实测。
 
 依据：[WiFiManager 2.0.17 实现](https://github.com/tzapu/WiFiManager/blob/v2.0.17/WiFiManager.cpp)、[ESP8266 Core 3.1.2 HTTP 服务](https://github.com/esp8266/Arduino/tree/3.1.2/libraries/ESP8266WebServer)、[Core 文件系统与 Flash 布局](https://arduino-esp8266.readthedocs.io/en/3.1.2/filesystem.html)、[Ticker 使用约束](https://arduino-esp8266.readthedocs.io/en/3.1.2/libraries.html#ticker)、[LittleFS 断电与原子操作说明](https://github.com/littlefs-project/littlefs)。

@@ -31,6 +31,14 @@ arduino-cli lib install PubSubClient
 arduino-cli lib install ESP8266_PWM
 ```
 
+如果启用 WiFi 热点配网，还需要固定版本 WiFiManager：
+
+```bash
+arduino-cli lib install 'WiFiManager@2.0.17'
+```
+
+LittleFS 随 ESP8266 Core 提供，本次验证 Core 为 3.1.2。WiFiManager 的库编译单元必须启用 `-DWM_NODEBUG`；Makefile 已传入该全局选项。直接使用 Arduino CLI 时增加 `--build-property compiler.cpp.extra_flags=-DWM_NODEBUG`，不要仅在 `config.h` 定义。
+
 ## 构建流程
 
 ### 1. 使用Makefile构建
@@ -75,6 +83,8 @@ cp config.example.h config.h
 然后根据需要修改`config.h`中的配置值。
 
 MQTT 自动发现和认证分别由 `MQTT_MDNS_DISCOVERY_ENABLED`、`MQTT_AUTH_ENABLED` 启用，默认均关闭；发现时实例名可留空。配置项与验证说明见 [MQTT 服务发现报告](docs/mqtt-discovery-validation.md)。
+
+热点配网默认关闭。启用 `WIFI_PROVISIONING_ENABLED` 后，填写 `WIFI_CONFIG_AP_PASSWORD` 和独立的 `WIFI_CONFIG_MQTT_COMMAND_TOPIC`，无需填写目标 `WIFI_SSID/WIFI_PASSWD`。完整配置、首次配网和回退规则见 [WiFi 配网 spec](docs/superpowers/specs/2026-12-06-wifi-provisioning-design.md)，测试与体积见 [验证报告](docs/wifi-provisioning-validation.md)。首次升级需配网一次；后续烧录保留既定文件系统布局和内容，不执行全片擦除。
 
 ## 可用的Make命令
 

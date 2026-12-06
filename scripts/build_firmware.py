@@ -34,12 +34,14 @@ def cli_command(cli):
     return command
 
 
-def build(cli, config, output, source=ROOT, fqbn=DEFAULT_FQBN, build_properties=(), libraries=()):
+def build(cli, config, output, source=ROOT, fqbn=DEFAULT_FQBN, build_properties=(), libraries=(), verbose=False):
     output = Path(output).resolve()
     sketch = stage(source, config, output)
     command = cli_command(cli)
     command += ['compile', '--clean', '--fqbn', fqbn, '--build-path', str(output / 'objects'),
                 '--output-dir', str(output / 'firmware'), str(sketch)]
+    if verbose:
+        command += ['--verbose']
     for value in build_properties:
         command += ['--build-property', value]
     for value in libraries:
@@ -61,8 +63,9 @@ def main():
     parser.add_argument('--fqbn', default=DEFAULT_FQBN)
     parser.add_argument('--build-property', action='append', default=[])
     parser.add_argument('--library', action='append', default=[])
+    parser.add_argument('--verbose', action='store_true')
     args = parser.parse_args()
-    print(build(args.cli, args.config, args.output, args.source, args.fqbn, args.build_property, args.library))
+    print(build(args.cli, args.config, args.output, args.source, args.fqbn, args.build_property, args.library, args.verbose))
 
 
 if __name__ == '__main__':
