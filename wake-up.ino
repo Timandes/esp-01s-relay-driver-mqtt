@@ -86,59 +86,12 @@ WiFiClient wiFiClient;
 PubSubClient client(wiFiClient);
 
 
-uint8_t lastOnBoardLightState = HIGH;
-unsigned long lastOnBoardLightUpdatedAt = 0;
-unsigned long onBoardLightBlinkInterval = 1000;
-
-uint8_t toggleOnBoardLightState() {
-  if (lastOnBoardLightState == HIGH) {
-    return LOW;
-  } else {
-    return HIGH;
-  }
-}
-
-void ledTo(uint8_t pin, uint8_t state) {
-  if (digitalRead(pin) != state) {
-    Serial.print("LED => ");
-    Serial.println(state);
-    digitalWrite(pin, state);
-  }
-}
-
-void blink(uint8_t pin) {
-  if (onBoardLightBlinkInterval <= 0) {
-    ledTo(pin, ON_BOARD_LED_NORMAL_STATE);
-    return;
-  }
-
-  unsigned long now = millis();
-  if (now - lastOnBoardLightUpdatedAt >= onBoardLightBlinkInterval) {
-    //Serial.println(now);
-    //Serial.println(lastOnBoardLightUpdatedAt);
-    //Serial.println(now - lastOnBoardLightUpdatedAt);
-    uint8_t newState = toggleOnBoardLightState();
-
-    ledTo(pin, newState);
-
-    lastOnBoardLightState = newState;
-    lastOnBoardLightUpdatedAt = millis();
-  }
-}
-
 void initWifiSta() {
+  WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWD);
-
-  Serial.print("Preparing Wi-Fi");
-  while (WiFi.status() != WL_CONNECTED) {
-    Serial.print(".");
-#ifdef ON_BOARD_LED
-    blink(ON_BOARD_LED);
-#endif
-    delay(500);
-  }
-  Serial.println(WiFi.localIP());
+  Serial.println("Preparing Wi-Fi");
 }
 
 String toString(byte *c, unsigned int len) {
@@ -215,7 +168,6 @@ String macToStr(const uint8_t* mac){
 
 void initMqtt() {
   client.setBufferSize(MQTT_PAYLOAD_BUF_SIZE);
-  client.setServer(MQTT_HOST, 1883);
   client.setCallback(mqttMessageArrived);
 }
 
@@ -228,63 +180,15 @@ String composeClientId() {
   return clientId;
 }
 
-int connectToMqttServer() {
-  Serial.println("Connecting to MQTT server...");
-
-  onBoardLightBlinkInterval = 300;
-
-  String clientId = composeClientId();
-  Serial.print("With client ID: ");
-  Serial.println(clientId);
-  if (client.connect(clientId.c_str())) {
-
-    onBoardLightBlinkInterval = 0;
-    Serial.println("MQTT server connected");
-    return 0;
-  } else {
-    Serial.println("Failed to connect to MQTT server, retrying...");
-
-    Serial.print("IP Addr:");
-    Serial.println(WiFi.localIP());
-
-    onBoardLightBlinkInterval = 1000;
-
-    int n = 5000 / LOOP_INTERVAL;
-    for (int i=0;i<n;++i) {
-#ifdef ON_BOARD_LED
-      blink(ON_BOARD_LED);
-#endif
-      delay(LOOP_INTERVAL);
-    }
-    return 1;
-  }
-}
-
-void subscribeMqttTopic() {
-  Serial.print("Subscribing Topic: ");
-  Serial.println(MQTT_COMMAND_TOPIC);
-
-  if (client.subscribe(MQTT_COMMAND_TOPIC)) {
-    Serial.println("Topic subsribed");
-  } else {
-    client.disconnect();
-    Serial.println("Fail to subscribe, retrying in 10 sec(s)");
-    delay(10000);
-  }
-
+bool subscribeMqttTopic() {
+  if (!client.subscribe(MQTT_COMMAND_TOPIC)) return false;
 #ifdef PWM_ENABLED
-  Serial.print("Subscribing PWM Topic: ");
-  Serial.println(PWM_MQTT_COMMAND_TOPIC);
-
-  if (client.subscribe(PWM_MQTT_COMMAND_TOPIC)) {
-    Serial.println("PWM Topic subscribed");
-  } else {
-    client.disconnect();
-    Serial.println("Fail to subscribe PWM topic, retrying in 10 sec(s)");
-    delay(10000);
-  }
+  if (!client.subscribe(PWM_MQTT_COMMAND_TOPIC)) return false;
 #endif
+  return true;
 }
+
+#include "mqtt_runtime.h"
 
 void toggleGpio() {
   Serial.println("Toggling GPIO...");
@@ -389,11 +293,7 @@ void pwm_set(float value) {
     uint32_t freq = 500;
     // You can use this with PWM_Freq in Hz
     pwm_channel_no = pwm_control.setPWM(PWM_OUTPUT_PIN, freq, value);
-    if (pwm_channel_no < 0) {
-        onBoardLightBlinkInterval = 30;
-    } else {
-        onBoardLightBlinkInterval = 0;
-    }
+    mqttLedSetPwmError(pwm_channel_no < 0);
     pwm_current_value = value;
 
     pwm_pub_status();
@@ -419,9 +319,9 @@ void pwm_pub_status() {
     Serial.println(payload.length());
 }
 
+volatile bool pwmStatusDue = false;
 void pwm_mqtt_status_pub_time_up() {
-    Serial.println("MQTT PWM Status Pub time up");
-    pwm_pub_status();
+    pwmStatusDue = true;
 }
 
 #ifdef HOME_ASSISTANT_MQTT_DISCOVER_ENABLED
@@ -463,22 +363,31 @@ void pwm_init_home_assistant_device() {
 #endif
 #endif
 
-void mqttTimeUp() {
-  Serial.println("MQTT Discovery time up");
+volatile bool homeAssistantDue = false;
+volatile bool mqttStatusDue = false;
+void mqttTimeUp() { homeAssistantDue = true; }
+void mqttStatusPubTimeUp() { mqttStatusDue = true; }
+
+void publishDueStatus() {
 #ifdef HOME_ASSISTANT_MQTT_DISCOVER_ENABLED
-  initHomeAssistantDevice();
+  if (homeAssistantDue) {
+    homeAssistantDue = false;
+    initHomeAssistantDevice();
 #ifdef PWM_ENABLED
-  pwm_init_home_assistant_device();
+    pwm_init_home_assistant_device();
 #endif
 #ifdef TACHO_ENABLED
-  tacho_init_home_assistant_device();
+    tacho_init_home_assistant_device();
 #endif
+  }
 #endif
-}
-
-void mqttStatusPubTimeUp() {
-  Serial.println("MQTT Status Pub time up");
-  pubStatus();
+  if (mqttStatusDue) { mqttStatusDue = false; pubStatus(); }
+#ifdef PWM_ENABLED
+  if (pwmStatusDue) { pwmStatusDue = false; pwm_pub_status(); }
+#endif
+#ifdef TACHO_ENABLED
+  if (tachoStatusDue) { tachoStatusDue = false; tacho_pub_status(); }
+#endif
 }
 
 void setup() {
@@ -493,6 +402,7 @@ void setup() {
 
 #ifdef ON_BOARD_LED
   initLed(ON_BOARD_LED);
+  mqttLedBegin();
 #endif
   initGpio();
 #ifdef PWM_ENABLED
@@ -500,6 +410,7 @@ void setup() {
 #endif
   initWifiSta();
   initMqtt();
+  mqttRuntimeBegin();
 
 #ifdef HOME_ASSISTANT_MQTT_DISCOVER_ENABLED
   timer4MqttDiscovery.attach_ms(HOME_ASSISTANT_TOPIC_PUBLISH_INTERVAL_IN_MILLIS, mqttTimeUp);
@@ -516,22 +427,12 @@ void setup() {
 }
 
 void loop() {
-#ifdef ON_BOARD_LED
-  blink(ON_BOARD_LED);
-#endif
-
-  while (!client.connected()) {
-    Serial.println("Connection lost, trying to reconnect...");
-
-    if (!connectToMqttServer()) {
-      subscribeMqttTopic();
-    } else {
-      initWifiSta();
-    }
+  mqttRuntimeTick();
+  if (mqttRuntimeReady()) {
+    client.loop();
+    if (mqttRuntimeReady()) publishDueStatus();
   }
-  client.loop();
 
   //tacho_loop();// REMOVEME:
-
   delay(LOOP_INTERVAL);
 }

@@ -1,3 +1,4 @@
+#ifdef TACHO_ENABLED
 #include<Ticker.h>
 #include"tacho.h"
 
@@ -150,7 +151,9 @@ void tacho_pub_status() {
     Serial.println(payload.length());
 }
 
+volatile bool tachoStatusDue = false;
 void tacho_mqtt_status_pub_time_up() {
-    Serial.println("MQTT TACHO Status Pub time up");
-    tacho_pub_status();
+    tachoStatusDue = true;
 }
+
+#endif

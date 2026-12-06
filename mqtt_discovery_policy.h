@@ -26,13 +26,14 @@ struct Candidate {
     uint32_t address = 0;
     uint16_t port = 0;
     uint32_t revision = 0;
+    uint32_t readyAt = 0;
     Retry retry;
 };
 
 class Candidates {
 public:
     static constexpr size_t capacity = 4;
-    void update(const char* name, uint32_t address, uint16_t port, uint32_t /*now*/) {
+    void update(const char* name, uint32_t address, uint16_t port, uint32_t now) {
         if (!name || !*name || strlen(name) >= sizeof(entries_[0].name) || !address || !port) return;
         int slot = -1;
         for (size_t i = 0; i < capacity; ++i) {
@@ -46,6 +47,7 @@ public:
         entry.address = address;
         entry.port = port;
         entry.revision = ++revision_;
+        entry.readyAt = now;
         entry.retry.reset();
     }
     void remove(const char* name) {
@@ -54,9 +56,13 @@ public:
     }
     void clear() { for (auto& entry : entries_) entry = Candidate(); }
     int next(uint32_t now) const {
-        for (size_t i = 0; i < capacity; ++i)
-            if (entries_[i].address && entries_[i].retry.ready(now)) return i;
-        return -1;
+        int selected = -1;
+        for (size_t i = 0; i < capacity; ++i) {
+            if (!entries_[i].address || !entries_[i].retry.ready(now)) continue;
+            if (selected < 0 || int32_t(entries_[i].revision - entries_[selected].revision) < 0)
+                selected = i;
+        }
+        return selected;
     }
     const Candidate& at(size_t i) const { return entries_[i]; }
     void failed(size_t i, uint32_t now, uint16_t jitter) { entries_[i].retry.fail(now, jitter); }

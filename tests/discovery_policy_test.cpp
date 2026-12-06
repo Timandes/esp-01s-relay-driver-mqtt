@@ -23,6 +23,11 @@ int main() {
     assert(c.at(c.next(70)).address == 2);
     c.remove("second._mqtt._tcp.local");
     assert(c.next(1049) == -1 && c.next(1050) == first);
+    c.update("older", 2, 1883, 80);
+    c.remove("first._mqtt._tcp.local");
+    c.update("newer", 4, 1883, 90); // fills the earlier free slot
+    assert(std::strcmp(c.at(c.next(100)).name, "older") == 0);
+    c.clear();
     c.update("first._mqtt._tcp.local", 3, 1885, 100);
     assert(c.next(100) == first && c.at(first).port == 1885);
     c.clear();
