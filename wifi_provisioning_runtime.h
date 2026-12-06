@@ -16,14 +16,25 @@ inline provisioning::SubmitResult provisioningSubmit(const provisioning::Credent
 namespace provisioning_runtime {
 static provisioning::Policy policy({WIFI_CONFIG_OFFLINE_TIMEOUT_MS,WIFI_CONFIG_PORTAL_TIMEOUT_MS,WIFI_CONFIG_CONNECT_TIMEOUT_MS,WIFI_CONFIG_STABLE_TIME_MS});
 static std::unique_ptr<WiFiManager> manager;
-static bool configured=false,storeReady=false;
+static bool configured=false,storeReady=false,portalVerified=false;
+static uint32_t lastPortalAttempt=0;
 static provisioning::Credentials saved{};
 static const char* result="ready";
 static const char* lastError="";
 }
+inline bool provisioningApSecure(){
+    if(!provisioning::validApPassword(WIFI_CONFIG_AP_PASSWORD) || !(wifi_get_opmode() & SOFTAP_MODE) || !uint32_t(WiFi.softAPIP()))return false;
+    softap_config actual{};
+    if(!wifi_softap_get_config(&actual))return false;
+    char expected[32];snprintf(expected,sizeof(expected),"Device-Setup-%06x",ESP.getChipId());
+    const size_t ssidLength=std::strlen(expected),keyLength=std::strlen(WIFI_CONFIG_AP_PASSWORD);
+    return actual.authmode==AUTH_WPA2_PSK && actual.ssid_len==ssidLength &&
+           std::memcmp(actual.ssid,expected,ssidLength)==0 &&
+           std::memcmp(actual.password,WIFI_CONFIG_AP_PASSWORD,keyLength+1)==0;
+}
 inline bool provisioningPortalClientAllowed(){
     using namespace provisioning_runtime;
-    if(!manager || !manager->server || !policy.portalOpen())return false;
+    if(!manager || !manager->server || !policy.portalOpen() || !portalVerified || !provisioningApSecure())return false;
     auto client=manager->server->client();
     if(client.localIP()!=WiFi.softAPIP())return false;
     const uint32_t remote=uint32_t(client.remoteIP());bool associated=false;
@@ -43,7 +54,11 @@ public:
     }
 };
 inline void setupPortalRoutes(){
-    manager->server.reset(new WiFiManager::WM_WebServer(WiFi.softAPIP(),80));
+    portalVerified=provisioningApSecure();
+    // The library cannot abort setupHTTPServer from its callback. On failure,
+    // bind its temporary server to loopback and let the guard reject everything.
+    const IPAddress address=portalVerified?WiFi.softAPIP():IPAddress(127,0,0,1);
+    manager->server.reset(new WiFiManager::WM_WebServer(address,80));
     auto& server=*manager->server;
     server.addHandler(new PortalGuard());
     server.on("/wifisave",HTTP_ANY,[]{
@@ -75,8 +90,10 @@ inline void setupPortalRoutes(){
         manager->server->send(cancelled?200:409,"text/plain",cancelled?"Cancelled; portal will close":"Cannot cancel first setup, recovery or an active attempt");
     });
 }
+inline void closePortal();
 inline void openPortal(){
     if(manager || !configured)return;
+    lastPortalAttempt=millis();portalVerified=false;
     manager.reset(new WiFiManager());manager->setRestorePersistent(false);
     manager->setConfigPortalBlocking(false);manager->setConfigPortalTimeout(0);
     manager->setShowPassword(false);manager->setShowStaticFields(false);manager->setShowDnsFields(false);
@@ -85,9 +102,15 @@ inline void openPortal(){
     manager->setWebServerCallback(setupPortalRoutes);
     char name[32];snprintf(name,sizeof(name),"Device-Setup-%06x",ESP.getChipId());
     manager->startConfigPortal(name,WIFI_CONFIG_AP_PASSWORD);
-    if(!manager->getConfigPortalActive()){manager.reset();result="portal_error";}
+    if(!manager->getConfigPortalActive() || !portalVerified || !provisioningApSecure()){
+        closePortal();result="portal_error";lastError="ap_security_error";
+        Serial.println("WiFi provisioning AP security verification failed");
+    }else if(std::strcmp(lastError,"ap_security_error")==0){
+        lastError=storeReady?"":"storage_error";result=storeReady?"ready":"storage_error";
+    }
 }
 inline void closePortal(){
+    portalVerified=false;
     if(!manager)return;
     // The library shutdown path delays 1s and may reconnect its own station.
     // Stop public server handles and destroy the manager instead; application owns STA.
@@ -104,6 +127,7 @@ namespace provisioning_runtime {
 static provisioning::CredentialStore<decltype(LittleFS)> store(LittleFS);
 static provisioning::Credentials attempt{};
 static bool attemptActive=false,associated=false,ipReceived=false;
+static uint32_t linkGeneration=0;
 static WiFiEventHandler connectedHandler,ipHandler,disconnectedHandler;
 inline bool mountStorage(){
     LittleFS.setConfig(LittleFSConfig(false));
@@ -141,12 +165,12 @@ inline void beginConnection(const provisioning::Credentials& credentials){
 inline provisioning::NetworkState snapshot(){
     const bool connected=WiFi.status()==WL_CONNECTED;
     const bool matches=attemptActive && associated && ipReceived && connected && WiFi.SSID()==attempt.ssid;
-    return provisioning::NetworkState{connected,matches,uint32_t(WiFi.localIP())};
+    return provisioning::NetworkState{connected,matches,uint32_t(WiFi.localIP()),linkGeneration};
 }
 }
 inline provisioning::SubmitResult provisioningSubmit(const provisioning::Credentials& candidate){
     using namespace provisioning_runtime;
-    if(!configured || !storeReady)return provisioning::SubmitResult::Unavailable;
+    if(!configured || !storeReady || !manager || !portalVerified || !provisioningApSecure())return provisioning::SubmitResult::Unavailable;
     const auto submitted=policy.submit(candidate,millis());
     if(submitted==provisioning::SubmitResult::Accepted){
         // The policy has a new candidate before its connect effect runs. The
@@ -163,14 +187,14 @@ inline void provisioningBegin(){
     configured=validConfiguration();
     if(!configured){result="configuration_error";Serial.println("Invalid WiFi provisioning configuration");return;}
     connectedHandler=WiFi.onStationModeConnected([](const WiFiEventStationModeConnected& event){
-        associated=attemptActive && event.ssid==attempt.ssid;ipReceived=false;
+        ++linkGeneration;associated=attemptActive && event.ssid==attempt.ssid;ipReceived=false;
     });
     ipHandler=WiFi.onStationModeGotIP([](const WiFiEventStationModeGotIP& event){
         ipReceived=attemptActive && associated && WiFi.status()==WL_CONNECTED && uint32_t(event.ip)!=0 && WiFi.SSID()==attempt.ssid;
         mqttRuntimeNetworkChanged();
     });
     disconnectedHandler=WiFi.onStationModeDisconnected([](const WiFiEventStationModeDisconnected&){
-        associated=false;ipReceived=false;mqttRuntimeNetworkChanged();
+        ++linkGeneration;associated=false;ipReceived=false;mqttRuntimeNetworkChanged();
     });
     storeReady=mountStorage();
     const auto loaded=storeReady?store.load(saved):provisioning::LoadResult::IoError;
@@ -181,7 +205,11 @@ inline void provisioningBegin(){
 inline void provisioningProcess(){
     using namespace provisioning_runtime;
     if(!configured)return;
+    if(manager && !provisioningApSecure()){
+        closePortal();lastPortalAttempt=millis();lastError="ap_security_error";result="portal_error";
+    }
     if(manager)manager->process();
+    if(policy.portalOpen() && !manager && !policy.busy() && uint32_t(millis()-lastPortalAttempt)>=30000)openPortal();
     const bool wasBusy=policy.busy();
     const auto net=snapshot();
     const auto effects=policy.tick(millis(),net);
@@ -198,6 +226,11 @@ inline void provisioningProcess(){
         const auto candidate=policy.candidate();
         const bool stored=storeReady && store.saveConfirmed(candidate);
         if(stored){saved=candidate;result="saved";lastError="";}else{result="storage_error";lastError="storage_error";}
+        if(!stored){
+            // Rollback is queued for the next tick: candidate association/IP
+            // must become invalid before the policy can observe that tick.
+            attemptActive=false;associated=false;ipReceived=false;
+        }
         policy.completeSave(stored,millis());
     }else if(wasBusy && !policy.busy()){
         result=net.ready()?"previous_network_restored":*saved.ssid?"previous_network_unavailable":"connection_failed";

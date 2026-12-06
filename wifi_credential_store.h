@@ -22,8 +22,11 @@ template<class FS> class CredentialStore {
         sequence=get(bytes+5,8);return sequence!=0;
     }
     LoadResult read(const char* path,Credentials& c,uint64_t& sequence){
-        if(!fs_.exists(path))return LoadResult::Missing;
-        auto file=fs_.open(path,"r");if(!file)return LoadResult::IoError;
+        // exists() folds stat I/O errors into "missing". Non-truncating open
+        // preserves existing data and creates only an empty placeholder if absent.
+        auto file=fs_.open(path,"a+");if(!file)return LoadResult::IoError;
+        if(file.size()==0){file.close();return LoadResult::Missing;}
+        if(!file.seek(0)){file.close();return LoadResult::IoError;}
         uint8_t bytes[size_];
         if(file.size()!=size_){file.close();return LoadResult::Corrupt;}
         const int count=file.read(bytes,size_);file.close();

@@ -14,12 +14,12 @@ using String=std::string;using byte=uint8_t;
 #define F(x) x
 constexpr int WIFI_STA=1,WIFI_AP_STA=3,WL_CONNECTED=3;
 uint32_t clockMs=0;uint32_t millis(){return clockMs;}void yield(){}
-struct IPAddress {uint32_t value;IPAddress(uint32_t v=0):value(v){}operator uint32_t()const{return value;}bool operator!=(IPAddress b)const{return value!=b.value;}};
+struct IPAddress {uint32_t value;IPAddress(uint32_t v=0):value(v){}IPAddress(int a,int b,int c,int d):value(uint32_t(a)|(uint32_t(b)<<8)|(uint32_t(c)<<16)|(uint32_t(d)<<24)){}operator uint32_t()const{return value;}bool operator!=(IPAddress b)const{return value!=b.value;}};
 struct WiFiEventHandler{};
 struct WiFiEventStationModeConnected{String ssid;};struct WiFiEventStationModeDisconnected{};struct WiFiEventStationModeGotIP{IPAddress ip;};
 struct FakeWifi {
     int state=0,modeValue=WIFI_STA,disconnects=0,starts=0,persistentWrites=0;bool autoreconnect=false,ap=false;
-    IPAddress ip{};String ssid;std::vector<std::pair<String,String>> attempts;
+    IPAddress ip{};String ssid,apName,apPassword;int apAuth=3;bool failAPConfig=false;std::vector<std::pair<String,String>> attempts;
     std::function<void(const WiFiEventStationModeConnected&)> connectedEvent;
     std::function<void(const WiFiEventStationModeGotIP&)> ipEvent;
     std::function<void(const WiFiEventStationModeDisconnected&)> disconnectedEvent;
@@ -80,7 +80,7 @@ struct WiFiManager {
     void setRestorePersistent(bool){}void setConfigPortalBlocking(bool){}void setConfigPortalTimeout(int){}
     void setShowPassword(bool){}void setShowStaticFields(bool){}void setShowDnsFields(bool){}void setMenu(const char**,int){}
     void setCustomHeadElement(const char*){}void setWebServerCallback(std::function<void()> f){callback=f;}
-    void startConfigPortal(const char*,const char* password){assert(std::strlen(password)>=8);WiFi.ap=true;active=true;dnsServer.reset(new FakeDns());callback();}
+    void startConfigPortal(const char* name,const char* password){assert(std::strlen(password)>=8);WiFi.ap=true;active=true;WiFi.apName=name;WiFi.apPassword=WiFi.failAPConfig?"":password;WiFi.apAuth=WiFi.failAPConfig?0:3;dnsServer.reset(new FakeDns());callback();}
     bool getConfigPortalActive(){return active;}void process(){}
 };
 #endif

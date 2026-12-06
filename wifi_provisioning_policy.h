@@ -3,7 +3,11 @@
 #include "wifi_credentials.h"
 namespace provisioning {
 struct Settings { uint32_t offlineMs,portalMs,connectMs,stableMs; };
-struct NetworkState { bool connected,matchesAttempt; uint32_t ipv4; bool ready() const {return connected && ipv4!=0;} };
+struct NetworkState {
+    bool connected,matchesAttempt; uint32_t ipv4,generation;
+    NetworkState(bool c=false,bool m=false,uint32_t ip=0,uint32_t g=0):connected(c),matchesAttempt(m),ipv4(ip),generation(g){}
+    bool ready() const {return connected && ipv4!=0;}
+};
 enum class ConnectTarget { None,Saved,Candidate,Disconnect };
 struct Effects { bool openPortal=false,closePortal=false,saveCandidate=false; ConnectTarget connect=ConnectTarget::None; };
 enum class SubmitResult { Accepted,Busy,Invalid,Unavailable };
@@ -11,7 +15,7 @@ class Policy {
     enum class Phase { Idle,SavedConnecting,Trial,Stable,Saving,Rollback };
     Settings settings_; Phase phase_=Phase::Idle;
     bool saved_=false,portal_=false,manual_=false,wasConnected_=false;
-    uint32_t offlineAt_=0,phaseAt_=0,portalAt_=0,retryAt_=0;
+    uint32_t offlineAt_=0,phaseAt_=0,portalAt_=0,retryAt_=0,stableGeneration_=0;
     Credentials candidate_{}; Effects pending_;
     static bool elapsed(uint32_t now,uint32_t then,uint32_t limit){return uint32_t(now-then)>=limit;}
     void open(bool manual,uint32_t now){if(!portal_){portal_=true;manual_=manual;portalAt_=now;pending_.openPortal=true;}}
@@ -48,9 +52,9 @@ public:
     Effects tick(uint32_t now,const NetworkState& net){
         if(phase_==Phase::Trial){
             if(elapsed(now,phaseAt_,settings_.connectMs))fail(now);
-            else if(net.ready() && net.matchesAttempt){phase_=Phase::Stable;phaseAt_=now;}
+            else if(net.ready() && net.matchesAttempt){phase_=Phase::Stable;phaseAt_=now;stableGeneration_=net.generation;}
         }else if(phase_==Phase::Stable){
-            if(!net.ready() || !net.matchesAttempt)fail(now);
+            if(!net.ready() || !net.matchesAttempt || net.generation!=stableGeneration_)fail(now);
             else if(elapsed(now,phaseAt_,settings_.stableMs)){phase_=Phase::Saving;pending_.saveCandidate=true;}
         }else if(phase_==Phase::Rollback){
             if(net.ready() && net.matchesAttempt){phase_=Phase::Idle;wasConnected_=true;offlineAt_=now;if(manual_)portalAt_=now;}

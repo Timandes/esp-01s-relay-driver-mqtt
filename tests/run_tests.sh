@@ -29,7 +29,7 @@ c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined test
 build/tests/wifi-portal
 
 c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes/provisioning tests/wifi_runtime_test.cpp -o build/tests/wifi-runtime
-for scenario in stale-sdk blank-fs bad-fs bad-ap portal success timeout store-failure mqtt-only; do
+for scenario in ap-security inter-tick-reconnect stale-sdk blank-fs bad-fs bad-ap portal success timeout store-failure mqtt-only; do
   build/tests/wifi-runtime "$scenario"
 done
 

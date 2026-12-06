@@ -8,7 +8,17 @@ static void online(const char* name="saved",uint32_t ip=123){WiFi.associate(name
 int main(int argc,char** argv){
     assert(argc==2);String scenario=argv[1];
     CredentialStore<decltype(LittleFS)> store(LittleFS);Credentials out{};
-    if(scenario=="stale-sdk"){
+    if(scenario=="ap-security"){
+        WiFi.failAPConfig=true;provisioningBegin();tick(0);
+        assert(!WiFi.ap && !provisioning_runtime::manager);
+        assert(provisioningSubmit(creds())==SubmitResult::Unavailable);
+        tick(29999);assert(!WiFi.ap);
+        WiFi.failAPConfig=false;tick(30000);assert(WiFi.ap && provisioning_runtime::manager);
+        WiFi.apAuth=0;
+        provisioning_runtime::manager->server->dispatch("/wifisave",HTTP_POST,{{"s","target"},{"p","password123"}});
+        assert(provisioning_runtime::manager->server->code==403);
+        tick(30001);assert(!WiFi.ap && !provisioning_runtime::manager && WiFi.starts==0);
+    }else if(scenario=="stale-sdk"){
         WiFi.state=WL_CONNECTED;WiFi.ip=IPAddress(123);WiFi.ssid="legacy-sdk-network";
         provisioningBegin();tick(0);
         assert(WiFi.ap && WiFi.status()!=WL_CONNECTED && WiFi.starts==0);
@@ -51,11 +61,19 @@ int main(int argc,char** argv){
                 tick(30002);assert(WiFi.attempts.back().second=="password123");tick(60002);tick(1000000);assert(WiFi.ap);
             }else{
                 online();tick(10003);
+                if(scenario=="inter-tick-reconnect"){
+                    WiFi.disconnect();WiFi.associate("saved");WiFi.obtainIP(123);tick(20003);
+                    assert(store.load(out)==LoadResult::Found && std::strcmp(out.password,"password123")==0);
+                    assert(WiFi.attempts.back().second=="password123" && provisioning_runtime::policy.busy());
+                    std::cout<<"wifi runtime: inter-tick-reconnect passed\n";return 0;
+                }
                 if(scenario=="store-failure")LittleFS.writeLimit=0;
                 tick(20001);assert(std::strcmp(provisioning_runtime::saved.password,"password123")==0);
                 tick(20002);tick(20003);
                 if(scenario=="store-failure"){
                     assert(WiFi.ap && WiFi.attempts.back().second=="password123");
+                    assert(provisioning_runtime::policy.busy() && !WiFi.autoreconnect);
+                    assert(provisioningSubmit(creds("other"))==SubmitResult::Busy);
                     provisioning_runtime::manager->server->dispatch("/status",HTTP_GET);
                     assert(provisioning_runtime::manager->server->body.find("\"error\":\"storage_error\"")!=String::npos);
                     assert(store.load(out)==LoadResult::Found && std::strcmp(out.password,"password123")==0);

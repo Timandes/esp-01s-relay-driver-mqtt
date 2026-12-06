@@ -44,6 +44,13 @@ int main(){
         assert(s.load(out)==LoadResult::IoError); // exact file length with failed read is I/O, not corruption
         assert(!s.saveConfirmed(creds("third")));
     }
+    {
+        auto metadata=baseline;CredentialStore<CredentialFilesystem> s(metadata);
+        for(const char* name:{"second","third","fourth"})assert(s.saveConfirmed(creds(name)));
+        metadata.failStat=true;assert(s.saveConfirmed(creds("fifth")));
+        metadata.failStat=false;CredentialStore<CredentialFilesystem> boot(metadata);
+        assert(boot.load(out)==LoadResult::Found && std::strcmp(out.ssid,"fifth")==0);
+    }
     committed.files["/wifi-1.bin"][4]=99; // unknown version, not selected
     CredentialStore<CredentialFilesystem> unknown(committed);
     assert(unknown.load(out)==LoadResult::Found && std::strcmp(out.ssid,"old")==0);
