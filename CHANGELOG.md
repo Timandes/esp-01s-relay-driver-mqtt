@@ -16,12 +16,6 @@
 - `toggleGpio()`、GPIO 初始化及原本注释的调用保留；`tacho_loop()` 及原本注释的调用保留。本次没有新增自动翻转继电器的行为。
 - MQTT 状态、PWM、测速及 Home Assistant 发现的定时回调改为设置到期标志，由主循环发布；移除相应回调中的部分串口日志。
 
-### 构建与文档
-
-- Makefile 保持原版：继续直接调用 `arduino-cli`，保留原有目标、参数、默认 FQBN `esp8266:esp8266:generic`、`build/` 平铺产物及 `make clean` 行为。
-- `BUILDING.md` 保留原章节和构建/上传命令，仅补充 Core 自带 mDNS 库及 MQTT 配置开关说明。
-- Python 构建、上传与测量脚本作为可选验证工具保留，不再由 Makefile 调用；仅使用这些工具时需要 Python 3.9+，它们自己的隔离产物布局不影响原构建入口。
-
 ### 修复
 
 - 未启用 PWM 时仍打印 PWM 库版本导致的编译失败；测速源码按 `TACHO_ENABLED` 条件编译。
