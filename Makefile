@@ -6,10 +6,10 @@
 .PHONY: all build upload clean help
 
 # 项目名称和文件
-ARDUINO_CLI ?= arduino-cli
-FQBN ?= esp8266:esp8266:generic:eesz=1M64
-BUILD_DIR ?= build
-CONFIG ?= config.h
+PROJECT_NAME = wake-up
+INO_FILE = $(PROJECT_NAME).ino
+FQBN = esp8266:esp8266:generic
+BUILD_DIR = build
 
 # 编译目标
 all: build
@@ -17,7 +17,11 @@ all: build
 # 编译项目
 build:
 	@echo "开始编译项目..."
-	python3 scripts/build_firmware.py --cli "$(ARDUINO_CLI)" --config "$(CONFIG)" --output "$(BUILD_DIR)" --fqbn "$(FQBN)"
+	arduino-cli compile --fqbn $(FQBN) $(INO_FILE) --output-dir $(BUILD_DIR) && \
+	echo "编译成功完成！" && \
+	echo "生成的文件在 $(BUILD_DIR) 目录：" && \
+	ls -la $(BUILD_DIR) || \
+	(echo "编译失败！"; exit 1)
 
 
 # 上传固件到ESP8266
@@ -27,15 +31,14 @@ upload: build
 		exit 1; \
 	fi
 	@echo "正在上传固件到 $(PORT)..."
-	python3 scripts/upload_firmware.py --cli "$(ARDUINO_CLI)" --port "$(PORT)" --fqbn "$(FQBN)" --output "$(BUILD_DIR)" && \
+	arduino-cli upload -p $(PORT) --fqbn $(FQBN) --input-dir $(BUILD_DIR) $(INO_FILE) && \
 	echo "固件上传成功！" || \
 	(echo "固件上传失败！"; exit 1)
 
 # 清理编译产物
 clean:
 	@echo "清理编译产物..."
-	rm -rf "$(BUILD_DIR)/objects" "$(BUILD_DIR)/sketch" "$(BUILD_DIR)/firmware"
-	rm -f "$(BUILD_DIR)/compile.log"
+	rm -rf $(BUILD_DIR)/*
 	@echo "清理完成！"
 
 # 显示帮助信息
@@ -50,7 +53,6 @@ help:
 	@echo "使用示例:"
 	@echo "  make              # 编译项目"
 	@echo "  make build        # 编译项目"
-	@echo "  make build CONFIG=config.example.h  # 使用示例配置隔离构建"
 	@echo "  make upload PORT=/dev/ttyUSB0  # 编译并上传到指定端口"
 	@echo "  make clean        # 清理编译产物"
 	@echo "  make help         # 显示帮助信息"
