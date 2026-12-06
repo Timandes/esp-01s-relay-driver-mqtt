@@ -198,5 +198,30 @@ inline void provisioningProcess(){
     if(effects.closePortal)closePortal();
     if(net.ready() && !policy.busy())WiFi.setAutoReconnect(true);
 }
+
+inline bool provisioningHandleMqttCommand(const char* topic,const byte* payload,unsigned int length){
+    const bool open=payload && length==sizeof("WiFiConfig")-1 && std::memcmp(payload,"WiFiConfig",length)==0;
+    if(topic && WIFI_CONFIG_MQTT_COMMAND_TOPIC && std::strcmp(topic,WIFI_CONFIG_MQTT_COMMAND_TOPIC)==0){
+        if(open)provisioningRequestPortal();
+        return true;
+    }
+    return open; // reserved payload on any other topic must not become PWM zero
+}
+#ifdef HOME_ASSISTANT_MQTT_DISCOVER_ENABLED
+inline void provisioningPublishHomeAssistantButton(){
+    String identifier=HOME_ASSISTANT_DEVICE_IDENTIFIER;identifier+="_wifi_config";
+    String topic=HOME_ASSISTANT_TOPIC_PREFIX;topic+="/button/";topic+=identifier;topic+="/config";
+    JsonDocument doc;
+    doc["name"]="修改 WiFi";doc["unique_id"]=identifier;doc["command_topic"]=WIFI_CONFIG_MQTT_COMMAND_TOPIC;
+    doc["payload_press"]="WiFiConfig";doc["retain"]=false;
+    doc["device"]["identifiers"][0]=HOME_ASSISTANT_DEVICE_IDENTIFIER;
+    doc["device"]["name"]=HOME_ASSISTANT_DEVICE_NAME;
+    String payload;serializeJson(doc,payload);
+    if(topic.length()+payload.length()+7>client.getBufferSize()){
+        Serial.println("WiFi configuration button exceeds MQTT buffer");return;
+    }
+    client.publish(topic.c_str(),payload.c_str(),false);
+}
+#endif
 #endif
 #endif

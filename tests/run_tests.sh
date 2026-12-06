@@ -32,3 +32,16 @@ c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Ite
 for scenario in blank-fs bad-fs bad-ap portal success timeout store-failure mqtt-only; do
   build/tests/wifi-runtime "$scenario"
 done
+
+arduinojson_include="${ARDUINOJSON_INCLUDE:-}"
+if [ -z "$arduinojson_include" ]; then
+  for candidate in "$HOME/Documents/Arduino/libraries/ArduinoJson/src" "$HOME/Arduino/libraries/ArduinoJson/src"; do
+    if [ -f "$candidate/ArduinoJson.h" ]; then arduinojson_include="$candidate"; break; fi
+  done
+fi
+if [ ! -f "$arduinojson_include/ArduinoJson.h" ]; then
+  echo "Set ARDUINOJSON_INCLUDE to the installed ArduinoJson 7 src directory" >&2
+  exit 1
+fi
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes/provisioning -I"$arduinojson_include" tests/wifi_command_test.cpp -o build/tests/wifi-command
+build/tests/wifi-command
