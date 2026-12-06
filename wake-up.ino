@@ -486,7 +486,9 @@ void setup() {
   Serial.println("");
 
   Serial.print(F("\nStarting wake-up on ")); Serial.println(ARDUINO_BOARD);
+#ifdef PWM_ENABLED
   Serial.println(ESP8266_PWM_VERSION);
+#endif
   Serial.print(F("CPU Frequency = ")); Serial.print(F_CPU / 1000000); Serial.println(F(" MHz"));
 
 #ifdef ON_BOARD_LED
