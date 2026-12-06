@@ -23,3 +23,5 @@ done
 
 c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined tests/wifi_policy_test.cpp -o build/tests/wifi-policy
 build/tests/wifi-policy
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined tests/wifi_store_test.cpp -o build/tests/wifi-store
+build/tests/wifi-store
