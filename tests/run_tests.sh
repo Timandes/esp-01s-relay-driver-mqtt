@@ -20,3 +20,6 @@ c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Ite
 for scenario in srv-change zero-port remaining-address removed-backup same-ip same-ip-during-connect rapid-failures-led success-resets-retry; do
   build/tests/regression "$scenario"
 done
+
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined tests/wifi_policy_test.cpp -o build/tests/wifi-policy
+build/tests/wifi-policy

@@ -20,8 +20,19 @@
 
 #include <Arduino.h>
 
+// 热点配网默认关闭；开启后目标 WiFi 由网页配置，不写入固件。
+//#define WIFI_PROVISIONING_ENABLED
+#ifdef WIFI_PROVISIONING_ENABLED
+const char *WIFI_CONFIG_AP_PASSWORD = ""; // 必填，8–63 个 ASCII 字符
+const char *WIFI_CONFIG_MQTT_COMMAND_TOPIC = "devices/device001/wifi/cmd";
+const uint32_t WIFI_CONFIG_OFFLINE_TIMEOUT_MS = 180000;
+const uint32_t WIFI_CONFIG_PORTAL_TIMEOUT_MS = 600000;
+const uint32_t WIFI_CONFIG_CONNECT_TIMEOUT_MS = 30000;
+const uint32_t WIFI_CONFIG_STABLE_TIME_MS = 10000;
+#else
 const char *WIFI_SSID = "";
 const char *WIFI_PASSWD = "";
+#endif
 
 // 手工地址模式：主机名/IP 与端口分开配置。
 const char *MQTT_HOST = "192.168.1.2";
