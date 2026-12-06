@@ -16,3 +16,7 @@ for mode in manual mdns; do
 done
 c++ -std=c++11 -Wall -Wextra -Werror -Itests/fakes -DLEGACY_CONFIG tests/runtime_test.cpp -o build/tests/legacy-test
 build/tests/legacy-test
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes -DMQTT_MDNS_DISCOVERY_ENABLED tests/runtime_regression_test.cpp -o build/tests/regression
+for scenario in srv-change zero-port remaining-address removed-backup same-ip same-ip-during-connect rapid-failures-led success-resets-retry; do
+  build/tests/regression "$scenario"
+done

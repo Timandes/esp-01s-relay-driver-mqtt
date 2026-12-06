@@ -25,14 +25,19 @@ def stage(source, config, output):
     return sketch
 
 
-def build(cli, config, output, source=ROOT, fqbn=DEFAULT_FQBN):
+def cli_command(cli):
     cli = Path(shutil.which(str(cli)) or cli).resolve()
-    output = Path(output).resolve()
-    sketch = stage(source, config, output)
     command = [str(cli)]
     isolated_config = cli.parent.parent / 'arduino-cli.yaml'
     if isolated_config.exists():
         command += ['--config-file', str(isolated_config)]
+    return command
+
+
+def build(cli, config, output, source=ROOT, fqbn=DEFAULT_FQBN):
+    output = Path(output).resolve()
+    sketch = stage(source, config, output)
+    command = cli_command(cli)
     command += ['compile', '--clean', '--fqbn', fqbn, '--build-path', str(output / 'objects'),
                 '--output-dir', str(output / 'firmware'), str(sketch)]
     with (output / 'compile.log').open('w') as log:

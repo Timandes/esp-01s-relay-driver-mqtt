@@ -43,7 +43,7 @@ Makefile 调用 `scripts/build_firmware.py`，把根目录源码和指定配置�
 python3 scripts/build_firmware.py --cli arduino-cli --config config.h --output build
 ```
 
-CLI 可执行文件上两级目录如存在 `arduino-cli.yaml`，脚本使用该隔离配置；否则采用 Arduino CLI 的正常配置。默认 FQBN 为 `esp8266:esp8266:generic:eesz=1M64`，这是构建配置，不是自动测得的板卡容量；需按实际板卡调整。
+CLI 可执行文件上两级目录如存在 `arduino-cli.yaml`，编译和上传脚本共用该隔离配置；否则采用 Arduino CLI 的正常配置。默认 FQBN 为 `esp8266:esp8266:generic:eesz=1M64`，这是构建配置，不是自动测得的板卡容量；需按实际板卡调整。
 
 ## 测试及体积比较
 

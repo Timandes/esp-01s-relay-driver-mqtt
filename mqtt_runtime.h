@@ -33,13 +33,19 @@ static void ledTick() {
 }
 #endif
 static void setLed(LedState state) {
-    if (ledState != state) { ledState = state; lastLedFlip = millis(); }
+    if (ledState != state) {
+        // Switching between two blink rates must not postpone the next edge forever.
+        if (ledState == LedState::Online || state == LedState::Online) lastLedFlip = millis();
+        ledState = state;
+    }
 #ifdef ON_BOARD_LED
     if (state == LedState::Online && !pwmError)
         digitalWrite(ON_BOARD_LED, ON_BOARD_LED_NORMAL_STATE);
 #endif
 }
 static bool online = false;
+static volatile bool networkLost = false;
+static WiFiEventHandler disconnectHandler;
 static uint32_t networkAddress = 0;
 static mqtt::Retry manualRetry;
 static bool configured = true;
@@ -48,6 +54,7 @@ static mqtt::Candidates candidates;
 static mqtt::Retry queryRetry;
 static MDNSResponder::hMDNSServiceQuery query = nullptr;
 static bool mdnsStarted = false;
+static bool refreshQuery = false;
 static uint32_t queryGeneration = 0, queryStartedAt = 0;
 static int activeIndex = -1;
 static uint32_t activeRevision = 0;
@@ -69,6 +76,7 @@ static void resetDiscovery() {
     stopQuery();
     if (mdnsStarted) MDNS.close();
     mdnsStarted = false;
+    refreshQuery = false;
     candidates.clear(); queryRetry.reset(); activeIndex = -1;
 }
 static bool hasCandidates() {
@@ -76,7 +84,11 @@ static bool hasCandidates() {
         if (candidates.at(i).address) return true;
     return false;
 }
+static void refreshQueryCache() {
+    stopQuery(); candidates.clear(); queryRetry.reset(); refreshQuery = false;
+}
 static void discoveryTick() {
+    if (refreshQuery) refreshQueryCache();
     const uint32_t now = millis();
     if (!query && queryRetry.ready(now)) {
         if (!mdnsStarted) {
@@ -92,7 +104,7 @@ static void discoveryTick() {
         query = MDNS.installServiceQuery("mqtt", "tcp",
             [generation](const MDNSResponder::MDNSServiceInfo& raw,
                          MDNSResponder::AnswerType type, bool added) {
-                if (generation != queryGeneration) return;
+                if (generation != queryGeneration || refreshQuery) return;
                 // Core exposes non-const accessors; copy the short-lived view, never retain it.
                 auto info = raw;
                 const char* name = info.serviceDomain();
@@ -101,18 +113,32 @@ static void discoveryTick() {
                     uint32_t(MDNSResponder::AnswerType::HostDomainAndPort) |
                     uint32_t(MDNSResponder::AnswerType::IP4Address);
                 if (!(uint32_t(type) & endpointParts)) return;
-                if (!added) { candidates.remove(name); return; }
-                if (!info.IP4AddressAvailable() || !info.hostPortAvailable()) return;
+                const uint32_t parts = uint32_t(type);
+                if (!added && (parts & uint32_t(MDNSResponder::AnswerType::ServiceDomain))) {
+                    candidates.remove(name); return;
+                }
+                // Core 3.1.2 retains the old A list when SRV changes its target.
+                // A first SRV arrives before A data; a subsequent SRV with A data
+                // therefore requires a fresh query to avoid pairing old IP/new port.
+                if (added && (parts & uint32_t(MDNSResponder::AnswerType::HostDomainAndPort)) &&
+                    info.IP4AddressAvailable()) {
+                    candidates.remove(name); refreshQuery = true; return;
+                }
+                // A expiry callbacks run AFTER removal: keep remaining valid addresses.
+                if (!info.IP4AddressAvailable() || !info.hostPortAvailable() || !info.hostPort()) {
+                    candidates.remove(name); return;
+                }
                 const auto addresses = info.IP4Adresses();
                 if (!addresses.empty() && uint32_t(addresses.front()) && info.hostPort()) {
                     candidates.update(name, uint32_t(addresses.front()), info.hostPort(), millis());
                     queryRetry.reset();
-                }
+                } else candidates.remove(name);
             });
         if (!query) { ++queryGeneration; queryRetry.fail(millis(), random(201)); }
         else Serial.printf("MQTT discovery query at %lu ms\n", (unsigned long)now);
     }
     if (mdnsStarted) MDNS.update();
+    if (refreshQuery) { refreshQueryCache(); return; }
     if (query && !hasCandidates() && uint32_t(millis() - queryStartedAt) >= 2000) {
         stopQuery(); queryRetry.fail(millis(), random(201));
     }
@@ -150,6 +176,11 @@ inline void mqttLedBegin() {
 }
 inline void mqttLedSetPwmError(bool failed) { mqtt_runtime::pwmError = failed; }
 inline void mqttRuntimeBegin() {
+    mqtt_runtime::disconnectHandler = WiFi.onStationModeDisconnected(
+        [](const WiFiEventStationModeDisconnected&) {
+            mqtt_runtime::networkLost = true;
+            mqtt_runtime::setLed(mqtt_runtime::LedState::Offline);
+        });
     wiFiClient.setTimeout(1000);
     client.setSocketTimeout(1);
 #ifndef MQTT_MDNS_DISCOVERY_ENABLED
@@ -158,17 +189,22 @@ inline void mqttRuntimeBegin() {
 #endif
 }
 inline bool mqttRuntimeReady() {
-    return mqtt_runtime::online && mqtt_runtime::wifiReady() &&
+    return mqtt_runtime::online && !mqtt_runtime::networkLost && mqtt_runtime::wifiReady() &&
            uint32_t(WiFi.localIP()) == mqtt_runtime::networkAddress && client.connected();
 }
 inline void mqttRuntimeTick() {
     using namespace mqtt_runtime;
     const uint32_t address = wifiReady() ? uint32_t(WiFi.localIP()) : 0;
-    if (address != networkAddress) resetNetwork(address);
+    if (networkLost) { networkLost = false; resetNetwork(address); }
+    else if (address != networkAddress) resetNetwork(address);
     if (!address) { setLed(LedState::Offline); return; }
 #ifdef MQTT_MDNS_DISCOVERY_ENABLED
     discoveryTick();
 #endif
+    if (networkLost || !wifiReady() || uint32_t(WiFi.localIP()) != address) {
+        networkLost = false;
+        resetNetwork(wifiReady() ? uint32_t(WiFi.localIP()) : 0); return;
+    }
     if (online) {
         if (client.connected()) return;
         online = false; setLed(LedState::Offline); failedActive(millis());
@@ -193,16 +229,21 @@ inline void mqttRuntimeTick() {
 #else
     bool connected = client.connect(clientId.c_str());
 #endif
-    if (connected && wifiReady() && uint32_t(WiFi.localIP()) == address) {
+    if (connected && !networkLost && wifiReady() && uint32_t(WiFi.localIP()) == address) {
         Serial.printf("MQTT connected at %lu ms\n", (unsigned long)millis());
         connected = subscribeMqttTopic() && client.connected();
     } else connected = false;
-    if (!wifiReady() || uint32_t(WiFi.localIP()) != address) {
+    if (networkLost || !wifiReady() || uint32_t(WiFi.localIP()) != address) {
+        networkLost = false;
         resetNetwork(wifiReady() ? uint32_t(WiFi.localIP()) : 0); return;
     }
     if (connected) {
         online = true;
         manualRetry.reset();
+#ifdef MQTT_MDNS_DISCOVERY_ENABLED
+        if (activeIndex >= 0 && candidates.at(activeIndex).revision == activeRevision)
+            candidates.succeeded(activeIndex);
+#endif
         setLed(LedState::Online);
         Serial.printf("MQTT subscriptions submitted at %lu ms\n", (unsigned long)millis());
     } else {

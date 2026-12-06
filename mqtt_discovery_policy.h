@@ -65,6 +65,7 @@ public:
         return selected;
     }
     const Candidate& at(size_t i) const { return entries_[i]; }
+    void succeeded(size_t i) { entries_[i].retry.reset(); }
     void failed(size_t i, uint32_t now, uint16_t jitter) { entries_[i].retry.fail(now, jitter); }
 private:
     Candidate entries_[capacity];

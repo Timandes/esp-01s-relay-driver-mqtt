@@ -37,7 +37,7 @@ int main() {
     MDNS.answer("other._mqtt._tcp.local",21,1885);
     mqttRuntimeTick();
     assert(client.attempts==1 && client.address==20); // no healthy preemption
-    MDNS.answer("first._mqtt._tcp.local",20,1884,false);
+    MDNS.answer("first._mqtt._tcp.local",20,1884,false,MDNSResponder::AnswerType::ServiceDomain);
     assert(mqttRuntimeReady()); // goodbye never tears down a healthy session
 #else
 #ifdef LEGACY_CONFIG
@@ -99,7 +99,7 @@ int main() {
     assert(mqttRuntimeReady() && client.address==31); // failed candidate doesn't block another
     // Endpoint removal during a yielding connection must not back off its replacement.
     client.up=false;advance(1100);
-    MDNS.answer("second._mqtt._tcp.local",31,1883,false);
+    MDNS.answer("second._mqtt._tcp.local",31,1883,false,MDNSResponder::AnswerType::ServiceDomain);
     MDNS.answer("first._mqtt._tcp.local",32,1887);
     client.connectResult=false;
     client.duringConnect=[] {MDNS.answer("first._mqtt._tcp.local",33,1888);};

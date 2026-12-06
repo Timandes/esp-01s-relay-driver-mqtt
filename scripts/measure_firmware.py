@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from build_firmware import ROOT, DEFAULT_FQBN, build
+from build_firmware import ROOT, DEFAULT_FQBN, build, cli_command
 
 # Baseline is the original firmware plus only the PWM-disabled version-print fix.
 BASELINE_REV = '44c7f59af551953677c0661128575a6b0cbd94f0'
@@ -54,10 +54,10 @@ def synthetic_config(template, definitions):
     return template
 
 
-def cli_command(cli):
-    command = [str(cli)]
-    config = cli.parent.parent / 'arduino-cli.yaml'
-    return command + (['--config-file', str(config)] if config.exists() else [])
+def source_manifest():
+    return {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(ROOT.iterdir())
+            if path.is_file() and path.suffix in ('.ino', '.h', '.cpp') and path.name != 'config.h'}
 
 
 def main():
@@ -85,6 +85,7 @@ def main():
     report = {'baseline_revision': baseline_rev,
               'source_revision': subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
               'fqbn': args.fqbn,
+              'source_sha256': source_manifest(),
               'cli_version': subprocess.check_output(cli_command(cli) + ['version'], text=True).strip(),
               'installed_cores': json.loads(subprocess.check_output(cli_command(cli) + ['core','list','--format','json'], text=True)),
               'installed_libraries': json.loads(subprocess.check_output(cli_command(cli) + ['lib','list','--format','json'], text=True)),
@@ -99,6 +100,8 @@ def main():
                                             (directory/'objects/ld_h/local.eagle.flash.ld.h').read_text())
         (out/'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
         print(name, report['builds'][name]['bin_bytes'], flush=True)
+    if source_manifest() != report['source_sha256']:
+        raise RuntimeError('firmware source changed during measurement; rerun clean builds')
     sizes = {key:value['bin_bytes'] for key,value in report['builds'].items()}
     report['bin_deltas_bytes'] = {f'{a}-{b}': sizes[a]-sizes[b] for a,b in [('B','A'),('C','B'),('D','C'),('D','A')]}
     (out/'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')

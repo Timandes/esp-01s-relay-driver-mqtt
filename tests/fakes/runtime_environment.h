@@ -22,7 +22,12 @@ struct IPAddress {
  operator uint32_t()const{return value;}
  bool operator==(const IPAddress& other) const{return value==other.value;}
 };
+struct WiFiEventStationModeDisconnected {};
+struct WiFiEventHandler {};
 struct Wifi {
+ std::function<void(const WiFiEventStationModeDisconnected&)> disconnected;
+ WiFiEventHandler onStationModeDisconnected(std::function<void(const WiFiEventStationModeDisconnected&)> f){disconnected=f;return {};}
+ void emitDisconnect(){if(disconnected)disconnected({});}
  int state=WL_CONNECTED; IPAddress ip{10}; int begins=0;
  int status(){return state;} IPAddress localIP(){return ip;}
  void mode(int){} void persistent(bool){} void setAutoReconnect(bool){}

@@ -27,7 +27,7 @@ upload: build
 		exit 1; \
 	fi
 	@echo "正在上传固件到 $(PORT)..."
-	"$(ARDUINO_CLI)" upload -p "$(PORT)" --fqbn "$(FQBN)" --input-dir "$(BUILD_DIR)/firmware" "$(BUILD_DIR)/sketch/wake-up" && \
+	python3 scripts/upload_firmware.py --cli "$(ARDUINO_CLI)" --port "$(PORT)" --fqbn "$(FQBN)" --output "$(BUILD_DIR)" && \
 	echo "固件上传成功！" || \
 	(echo "固件上传失败！"; exit 1)
 

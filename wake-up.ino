@@ -408,9 +408,9 @@ void setup() {
 #ifdef PWM_ENABLED
   pwm_init();
 #endif
-  initWifiSta();
   initMqtt();
   mqttRuntimeBegin();
+  initWifiSta();
 
 #ifdef HOME_ASSISTANT_MQTT_DISCOVER_ENABLED
   timer4MqttDiscovery.attach_ms(HOME_ASSISTANT_TOPIC_PUBLISH_INTERVAL_IN_MILLIS, mqttTimeUp);
