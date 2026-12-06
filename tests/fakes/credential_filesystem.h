@@ -7,19 +7,20 @@
 #include <cstring>
 struct CredentialFilesystem {
     std::map<std::string,std::vector<uint8_t>> files;
+    std::string failOpenPath;size_t readLimit=10000;
     size_t writeLimit=10000; bool failOpen=false,failRename=false,damageOnFlush=false;
     struct File {
         CredentialFilesystem* fs=nullptr; std::string name; size_t offset=0; bool writing=false;
         explicit operator bool() const{return fs!=nullptr;}
         size_t size(){return fs->files[name].size();}
         size_t write(const uint8_t* bytes,size_t n){n=std::min(n,fs->writeLimit);fs->files[name].assign(bytes,bytes+n);return n;}
-        int read(uint8_t* bytes,size_t n){auto& data=fs->files[name];n=std::min(n,data.size()-offset);std::memcpy(bytes,data.data()+offset,n);offset+=n;return static_cast<int>(n);}
+        int read(uint8_t* bytes,size_t n){auto& data=fs->files[name];n=std::min(std::min(n,data.size()-offset),fs->readLimit);std::memcpy(bytes,data.data()+offset,n);offset+=n;return static_cast<int>(n);}
         void flush(){if(writing && fs->damageOnFlush && !fs->files[name].empty())fs->files[name][0]^=1;}
         void close(){}
     };
     bool exists(const char* name){return files.count(name)!=0;}
     File open(const char* name,const char* mode){
-        if(failOpen)return {};
+        if(failOpen || failOpenPath==name)return {};
         if(*mode=='r' && !exists(name))return {};
         File f;f.fs=this;f.name=name;f.writing=*mode=='w';if(f.writing)files[name].clear();return f;
     }

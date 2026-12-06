@@ -19,6 +19,7 @@ static std::unique_ptr<WiFiManager> manager;
 static bool configured=false,storeReady=false;
 static provisioning::Credentials saved{};
 static const char* result="ready";
+static const char* lastError="";
 }
 inline bool provisioningPortalClientAllowed(){
     using namespace provisioning_runtime;
@@ -57,14 +58,16 @@ inline void setupPortalRoutes(){
         std::memcpy(candidate.ssid,ssid.c_str(),ssid.length());std::memcpy(candidate.password,password.c_str(),password.length());
         const auto submitted=provisioningSubmit(candidate);candidate=provisioning::Credentials{};
         if(submitted!=provisioning::SubmitResult::Accepted){
-            server.send(submitted==provisioning::SubmitResult::Invalid?400:409,"text/plain","Invalid or busy; retry after the current attempt");return;
+            if(submitted==provisioning::SubmitResult::Unavailable)server.send(503,"text/plain","Storage unavailable; cannot save WiFi");
+            else server.send(submitted==provisioning::SubmitResult::Invalid?400:409,"text/plain","Invalid or busy; retry after the current attempt");
+            return;
         }
         server.send(202,"text/html; charset=utf-8",F("<!doctype html><meta charset='utf-8'><p>已收到，正在验证。成功保存后热点关闭；若失败，请重连热点查看并重试。WiFi 成功不保证 MQTT 已连接。</p><pre id='status'></pre><a href='/wifi'>重新配置</a><script>setInterval(()=>fetch('/status').then(r=>r.text()).then(t=>document.getElementById('status').textContent=t).catch(()=>{}),1000)</script>"));
     });
     server.on("/status",HTTP_ANY,[]{
         auto& server=*manager->server;
         String body="{\"state\":\"";body+=result;body+="\",\"busy\":";body+=policy.busy()?"true":"false";
-        body+=",\"storage_ready\":";body+=storeReady?"true":"false";body+="}";
+        body+=",\"storage_ready\":";body+=storeReady?"true":"false";body+=",\"error\":\"";body+=lastError;body+="\"}";
         server.send(200,"application/json",body);
     });
     server.on("/cancel",HTTP_ANY,[]{
@@ -148,7 +151,7 @@ inline provisioning::SubmitResult provisioningSubmit(const provisioning::Credent
     if(submitted==provisioning::SubmitResult::Accepted){
         // The policy has a new candidate before its connect effect runs. The
         // preceding saved-network attempt must not validate that candidate.
-        attemptActive=false;associated=false;ipReceived=false;result="verifying";
+        attemptActive=false;associated=false;ipReceived=false;lastError="";result="verifying";
     }
     return submitted;
 }
@@ -170,7 +173,7 @@ inline void provisioningBegin(){
     storeReady=mountStorage();
     const auto loaded=storeReady?store.load(saved):provisioning::LoadResult::IoError;
     if(loaded!=provisioning::LoadResult::Found)saved=provisioning::Credentials{};
-    result=storeReady?"ready":"storage_error";
+    result=storeReady?"ready":"storage_error";lastError=storeReady?"":"storage_error";
     policy.begin(loaded==provisioning::LoadResult::Found,millis());
 }
 inline void provisioningProcess(){
@@ -183,18 +186,20 @@ inline void provisioningProcess(){
     if(effects.openPortal)openPortal();
     if(effects.connect==provisioning::ConnectTarget::Candidate){result="verifying";beginConnection(policy.candidate());}
     else if(effects.connect==provisioning::ConnectTarget::Saved){
-        if(wasBusy)result="restoring_previous";
+        if(wasBusy){result="restoring_previous";if(!*lastError)lastError="connection_failed";}
         beginConnection(saved);
     }else if(effects.connect==provisioning::ConnectTarget::Disconnect){
         attemptActive=false;associated=false;ipReceived=false;attempt=provisioning::Credentials{};
-        WiFi.persistent(false);WiFi.setAutoReconnect(false);WiFi.disconnect(false,false);result="connection_failed";
+        WiFi.persistent(false);WiFi.setAutoReconnect(false);WiFi.disconnect(false,false);result="connection_failed";if(!*lastError)lastError="connection_failed";
     }
     if(effects.saveCandidate){
         const auto candidate=policy.candidate();
         const bool stored=storeReady && store.saveConfirmed(candidate);
-        if(stored){saved=candidate;result="saved";}else result="storage_error";
+        if(stored){saved=candidate;result="saved";lastError="";}else{result="storage_error";lastError="storage_error";}
         policy.completeSave(stored,millis());
-    }else if(wasBusy && !policy.busy() && net.ready())result="previous_network_restored";
+    }else if(wasBusy && !policy.busy()){
+        result=net.ready()?"previous_network_restored":*saved.ssid?"previous_network_unavailable":"connection_failed";
+    }
     if(effects.closePortal)closePortal();
     if(net.ready() && !policy.busy())WiFi.setAutoReconnect(true);
 }

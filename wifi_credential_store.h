@@ -5,7 +5,7 @@
 namespace provisioning {
 enum class LoadResult { Found,Missing,Corrupt,IoError };
 template<class FS> class CredentialStore {
-    FS& fs_; int active_=-1; uint64_t sequence_=0;
+    FS& fs_; bool ioError_=false; int active_=-1; uint64_t sequence_=0;
     static const size_t size_=115;
     static const char* slot(int index){return index==0?"/wifi-0.bin":"/wifi-1.bin";}
     static uint32_t crc(const uint8_t* bytes,size_t n){
@@ -25,25 +25,28 @@ template<class FS> class CredentialStore {
         if(!fs_.exists(path))return LoadResult::Missing;
         auto file=fs_.open(path,"r");if(!file)return LoadResult::IoError;
         uint8_t bytes[size_];
-        const bool complete=file.size()==size_ && file.read(bytes,size_)==int(size_);file.close();
-        return complete && decode(bytes,c,sequence)?LoadResult::Found:LoadResult::Corrupt;
+        if(file.size()!=size_){file.close();return LoadResult::Corrupt;}
+        const int count=file.read(bytes,size_);file.close();
+        if(count!=int(size_))return LoadResult::IoError;
+        return decode(bytes,c,sequence)?LoadResult::Found:LoadResult::Corrupt;
     }
 public:
     explicit CredentialStore(FS& fs):fs_(fs){}
     LoadResult load(Credentials& result){
-        active_=-1;sequence_=0;bool corrupt=false,io=false;
+        active_=-1;sequence_=0;ioError_=false;bool corrupt=false,io=false;
         result=Credentials{};
         for(int i=0;i<2;++i){Credentials c{};uint64_t seq=0;const auto status=read(slot(i),c,seq);
             corrupt|=status==LoadResult::Corrupt;io|=status==LoadResult::IoError;
             if(status==LoadResult::Found && (active_<0 || seq>sequence_)){active_=i;sequence_=seq;result=c;}
         }
+        ioError_=io;
         if(active_>=0)return LoadResult::Found;
         return io?LoadResult::IoError:corrupt?LoadResult::Corrupt:LoadResult::Missing;
     }
     bool saveConfirmed(const Credentials& c){
         if(!validCredentials(c))return false;
         Credentials previous{};const auto status=load(previous);
-        if(status==LoadResult::IoError || sequence_==std::numeric_limits<uint64_t>::max())return false;
+        if(status==LoadResult::IoError || ioError_ || sequence_==std::numeric_limits<uint64_t>::max())return false;
         uint8_t bytes[size_]{};std::memcpy(bytes,"WFC1",4);bytes[4]=1;put(bytes+5,sequence_+1,8);
         bytes[13]=uint8_t(std::strlen(c.ssid));bytes[14]=uint8_t(std::strlen(c.password));
         std::memcpy(bytes+15,c.ssid,bytes[13]);std::memcpy(bytes+47,c.password,bytes[14]);put(bytes+111,crc(bytes,111),4);

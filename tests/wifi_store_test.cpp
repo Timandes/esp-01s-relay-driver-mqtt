@@ -32,6 +32,18 @@ int main(){
     assert(store.load(out)==LoadResult::Corrupt);
     for(int i=0;i<8;++i)assert(store.saveConfirmed(creds(i%2?"odd":"even")));
     assert(store.load(out)==LoadResult::Found && std::strcmp(out.ssid,"odd")==0);
+    {
+        auto uncertain=committed;uncertain.failOpenPath="/wifi-1.bin";
+        const auto before=uncertain.files;CredentialStore<CredentialFilesystem> s(uncertain);
+        assert(s.load(out)==LoadResult::Found && std::strcmp(out.ssid,"old")==0);
+        assert(!s.saveConfirmed(creds("third"))); // unreadable newer slot must not be overwritten
+        assert(uncertain.files==before);
+    }
+    {
+        auto shortRead=baseline;shortRead.readLimit=0;CredentialStore<CredentialFilesystem> s(shortRead);
+        assert(s.load(out)==LoadResult::IoError); // exact file length with failed read is I/O, not corruption
+        assert(!s.saveConfirmed(creds("third")));
+    }
     committed.files["/wifi-1.bin"][4]=99; // unknown version, not selected
     CredentialStore<CredentialFilesystem> unknown(committed);
     assert(unknown.load(out)==LoadResult::Found && std::strcmp(out.ssid,"old")==0);

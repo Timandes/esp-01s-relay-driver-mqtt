@@ -51,6 +51,8 @@ int main(int argc,char** argv){
                 tick(20002);tick(20003);
                 if(scenario=="store-failure"){
                     assert(WiFi.ap && WiFi.attempts.back().second=="password123");
+                    provisioning_runtime::manager->server->dispatch("/status",HTTP_GET);
+                    assert(provisioning_runtime::manager->server->body.find("\"error\":\"storage_error\"")!=String::npos);
                     assert(store.load(out)==LoadResult::Found && std::strcmp(out.password,"password123")==0);
                 }else{
                     if(WiFi.ap || !WiFi.autoreconnect)std::cerr<<"state="<<provisioning_runtime::result<<" busy="<<provisioning_runtime::policy.busy()<<" ip="<<uint32_t(WiFi.localIP())<<" matches="<<provisioning_runtime::snapshot().matchesAttempt<<" starts="<<WiFi.starts<<" now="<<clockMs<<"\n";
