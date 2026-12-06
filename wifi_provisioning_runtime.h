@@ -3,6 +3,7 @@
 #ifdef WIFI_PROVISIONING_ENABLED
 #include <WiFiManager.h>
 #include <LittleFS.h>
+#include <flash_hal.h>
 #include "wifi_provisioning_policy.h"
 #include "wifi_credential_store.h"
 #include "wifi_portal_access.h"
@@ -94,6 +95,108 @@ inline void closePortal(){
 }
 inline void provisioningRequestPortal(){
     if(provisioning_runtime::configured)provisioning_runtime::policy.requestPortal(millis());
+}
+
+namespace provisioning_runtime {
+static provisioning::CredentialStore<decltype(LittleFS)> store(LittleFS);
+static provisioning::Credentials attempt{};
+static bool attemptActive=false,associated=false,ipReceived=false;
+static WiFiEventHandler connectedHandler,ipHandler,disconnectedHandler;
+inline bool mountStorage(){
+    LittleFS.setConfig(LittleFSConfig(false));
+    if(LittleFS.begin())return true;
+    if(FS_PHYS_SIZE==0)return false;
+    uint32_t words[64];
+    for(uint32_t offset=0;offset<FS_PHYS_SIZE;offset+=sizeof(words)){
+        const size_t count=FS_PHYS_SIZE-offset<sizeof(words)?FS_PHYS_SIZE-offset:sizeof(words);
+        if(!ESP.flashRead(FS_PHYS_ADDR+offset,words,count))return false;
+        for(size_t i=0;i<count/sizeof(uint32_t);++i)if(words[i]!=0xffffffffu)return false;
+        yield();
+    }
+    return LittleFS.format() && LittleFS.begin();
+}
+inline bool validConfiguration(){
+    if(!provisioning::validApPassword(WIFI_CONFIG_AP_PASSWORD) || !WIFI_CONFIG_MQTT_COMMAND_TOPIC || !*WIFI_CONFIG_MQTT_COMMAND_TOPIC ||
+       std::strchr(WIFI_CONFIG_MQTT_COMMAND_TOPIC,'#') || std::strchr(WIFI_CONFIG_MQTT_COMMAND_TOPIC,'+') ||
+       std::strcmp(WIFI_CONFIG_MQTT_COMMAND_TOPIC,MQTT_COMMAND_TOPIC)==0)return false;
+#ifdef PWM_ENABLED
+    if(std::strcmp(WIFI_CONFIG_MQTT_COMMAND_TOPIC,PWM_MQTT_COMMAND_TOPIC)==0)return false;
+#endif
+#ifdef TACHO_ENABLED
+    if(std::strcmp(WIFI_CONFIG_MQTT_COMMAND_TOPIC,TACHO_MQTT_COMMAND_TOPIC)==0)return false;
+#endif
+    for(uint32_t duration:{WIFI_CONFIG_OFFLINE_TIMEOUT_MS,WIFI_CONFIG_PORTAL_TIMEOUT_MS,WIFI_CONFIG_CONNECT_TIMEOUT_MS,WIFI_CONFIG_STABLE_TIME_MS})
+        if(!duration || duration>=0x80000000u)return false;
+    return true;
+}
+inline void beginConnection(const provisioning::Credentials& credentials){
+    attempt=credentials;attemptActive=true;associated=false;ipReceived=false;
+    mqttRuntimeNetworkChanged();WiFi.persistent(false);WiFi.setAutoReconnect(false);
+    WiFi.disconnect(false,false);WiFi.mode(manager?WIFI_AP_STA:WIFI_STA);
+    WiFi.begin(attempt.ssid,attempt.password);
+}
+inline provisioning::NetworkState snapshot(){
+    const bool connected=WiFi.status()==WL_CONNECTED;
+    const bool matches=attemptActive && associated && ipReceived && connected && WiFi.SSID()==attempt.ssid;
+    return provisioning::NetworkState{connected,matches,uint32_t(WiFi.localIP())};
+}
+}
+inline provisioning::SubmitResult provisioningSubmit(const provisioning::Credentials& candidate){
+    using namespace provisioning_runtime;
+    if(!configured || !storeReady)return provisioning::SubmitResult::Unavailable;
+    const auto submitted=policy.submit(candidate,millis());
+    if(submitted==provisioning::SubmitResult::Accepted){
+        // The policy has a new candidate before its connect effect runs. The
+        // preceding saved-network attempt must not validate that candidate.
+        attemptActive=false;associated=false;ipReceived=false;result="verifying";
+    }
+    return submitted;
+}
+inline void provisioningBegin(){
+    using namespace provisioning_runtime;
+    WiFi.persistent(false);WiFi.setAutoReconnect(false);WiFi.mode(WIFI_STA);
+    configured=validConfiguration();
+    if(!configured){result="configuration_error";Serial.println("Invalid WiFi provisioning configuration");return;}
+    connectedHandler=WiFi.onStationModeConnected([](const WiFiEventStationModeConnected& event){
+        associated=attemptActive && event.ssid==attempt.ssid;ipReceived=false;
+    });
+    ipHandler=WiFi.onStationModeGotIP([](const WiFiEventStationModeGotIP& event){
+        ipReceived=attemptActive && associated && WiFi.status()==WL_CONNECTED && uint32_t(event.ip)!=0 && WiFi.SSID()==attempt.ssid;
+        mqttRuntimeNetworkChanged();
+    });
+    disconnectedHandler=WiFi.onStationModeDisconnected([](const WiFiEventStationModeDisconnected&){
+        associated=false;ipReceived=false;mqttRuntimeNetworkChanged();
+    });
+    storeReady=mountStorage();
+    const auto loaded=storeReady?store.load(saved):provisioning::LoadResult::IoError;
+    if(loaded!=provisioning::LoadResult::Found)saved=provisioning::Credentials{};
+    result=storeReady?"ready":"storage_error";
+    policy.begin(loaded==provisioning::LoadResult::Found,millis());
+}
+inline void provisioningProcess(){
+    using namespace provisioning_runtime;
+    if(!configured)return;
+    if(manager)manager->process();
+    const bool wasBusy=policy.busy();
+    const auto net=snapshot();
+    const auto effects=policy.tick(millis(),net);
+    if(effects.openPortal)openPortal();
+    if(effects.connect==provisioning::ConnectTarget::Candidate){result="verifying";beginConnection(policy.candidate());}
+    else if(effects.connect==provisioning::ConnectTarget::Saved){
+        if(wasBusy)result="restoring_previous";
+        beginConnection(saved);
+    }else if(effects.connect==provisioning::ConnectTarget::Disconnect){
+        attemptActive=false;associated=false;ipReceived=false;attempt=provisioning::Credentials{};
+        WiFi.persistent(false);WiFi.setAutoReconnect(false);WiFi.disconnect(false,false);result="connection_failed";
+    }
+    if(effects.saveCandidate){
+        const auto candidate=policy.candidate();
+        const bool stored=storeReady && store.saveConfirmed(candidate);
+        if(stored){saved=candidate;result="saved";}else result="storage_error";
+        policy.completeSave(stored,millis());
+    }else if(wasBusy && !policy.busy() && net.ready())result="previous_network_restored";
+    if(effects.closePortal)closePortal();
+    if(net.ready() && !policy.busy())WiFi.setAutoReconnect(true);
 }
 #endif
 #endif

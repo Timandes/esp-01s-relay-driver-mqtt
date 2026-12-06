@@ -17,7 +17,7 @@ done
 c++ -std=c++11 -Wall -Wextra -Werror -Itests/fakes -DLEGACY_CONFIG tests/runtime_test.cpp -o build/tests/legacy-test
 build/tests/legacy-test
 c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes -DMQTT_MDNS_DISCOVERY_ENABLED tests/runtime_regression_test.cpp -o build/tests/regression
-for scenario in srv-change zero-port remaining-address removed-backup same-ip same-ip-during-connect rapid-failures-led success-resets-retry; do
+for scenario in explicit-switch srv-change zero-port remaining-address removed-backup same-ip same-ip-during-connect rapid-failures-led success-resets-retry; do
   build/tests/regression "$scenario"
 done
 
@@ -27,3 +27,8 @@ c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined test
 build/tests/wifi-store
 c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined tests/wifi_portal_test.cpp -o build/tests/wifi-portal
 build/tests/wifi-portal
+
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes/provisioning tests/wifi_runtime_test.cpp -o build/tests/wifi-runtime
+for scenario in blank-fs bad-fs bad-ap portal success timeout store-failure mqtt-only; do
+  build/tests/wifi-runtime "$scenario"
+done

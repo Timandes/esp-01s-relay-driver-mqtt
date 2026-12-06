@@ -88,12 +88,19 @@ WiFiClient wiFiClient;
 PubSubClient client(wiFiClient);
 
 
+void provisioningBegin();
+void provisioningProcess();
+
 void initWifiSta() {
+#ifdef WIFI_PROVISIONING_ENABLED
+  provisioningBegin();
+#else
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWD);
   Serial.println("Preparing Wi-Fi");
+#endif
 }
 
 String toString(byte *c, unsigned int len) {
@@ -191,6 +198,7 @@ bool subscribeMqttTopic() {
 }
 
 #include "mqtt_runtime.h"
+#include "wifi_provisioning_runtime.h"
 
 void toggleGpio() {
   Serial.println("Toggling GPIO...");
@@ -430,6 +438,9 @@ void setup() {
 }
 
 void loop() {
+#ifdef WIFI_PROVISIONING_ENABLED
+  provisioningProcess();
+#endif
   mqttRuntimeTick();
   if (mqttRuntimeReady()) {
     client.loop();
