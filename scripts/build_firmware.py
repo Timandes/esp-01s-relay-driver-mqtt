@@ -34,12 +34,16 @@ def cli_command(cli):
     return command
 
 
-def build(cli, config, output, source=ROOT, fqbn=DEFAULT_FQBN):
+def build(cli, config, output, source=ROOT, fqbn=DEFAULT_FQBN, build_properties=(), libraries=()):
     output = Path(output).resolve()
     sketch = stage(source, config, output)
     command = cli_command(cli)
     command += ['compile', '--clean', '--fqbn', fqbn, '--build-path', str(output / 'objects'),
                 '--output-dir', str(output / 'firmware'), str(sketch)]
+    for value in build_properties:
+        command += ['--build-property', value]
+    for value in libraries:
+        command += ['--library', str(value)]
     with (output / 'compile.log').open('w') as log:
         result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)
     print((output / 'compile.log').read_text()[-6500:])
@@ -55,8 +59,10 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--source', type=Path, default=ROOT)
     parser.add_argument('--fqbn', default=DEFAULT_FQBN)
+    parser.add_argument('--build-property', action='append', default=[])
+    parser.add_argument('--library', action='append', default=[])
     args = parser.parse_args()
-    print(build(args.cli, args.config, args.output, args.source, args.fqbn))
+    print(build(args.cli, args.config, args.output, args.source, args.fqbn, args.build_property, args.library))
 
 
 if __name__ == '__main__':

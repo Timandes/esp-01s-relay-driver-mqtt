@@ -32,6 +32,7 @@ public:
     const Credentials& candidate() const{return candidate_;}
     bool busy() const{return phase_==Phase::Trial || phase_==Phase::Stable || phase_==Phase::Saving || phase_==Phase::Rollback;}
     bool requestPortal(uint32_t now){if(portal_ || busy())return false;open(true,now);return true;}
+    bool cancelPortal(){if(!portal_ || !manual_ || busy())return false;close();return true;}
     SubmitResult submit(const Credentials& value,uint32_t now){
         if(!portal_)return SubmitResult::Unavailable;
         if(busy())return SubmitResult::Busy;
