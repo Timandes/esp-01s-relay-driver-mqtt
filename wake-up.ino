@@ -21,6 +21,8 @@
 #include<Ticker.h>
 #include"config.h"
 
+#define FIRMWARE_VERSION "0.5.0"
+
 #ifdef HOME_ASSISTANT_MQTT_DISCOVER_ENABLED
 
 void mqttTimeUp();
@@ -395,6 +397,7 @@ void setup() {
   Serial.println("");
 
   Serial.print(F("\nStarting wake-up on ")); Serial.println(ARDUINO_BOARD);
+  Serial.print(F("Firmware version = ")); Serial.println(F(FIRMWARE_VERSION));
 #ifdef PWM_ENABLED
   Serial.println(ESP8266_PWM_VERSION);
 #endif
