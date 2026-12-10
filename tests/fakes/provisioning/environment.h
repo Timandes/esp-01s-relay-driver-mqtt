@@ -12,7 +12,7 @@
 #include "../credential_filesystem.h"
 using String=std::string;using byte=uint8_t;
 #define F(x) x
-constexpr int WIFI_STA=1,WIFI_AP_STA=3,WL_CONNECTED=3;
+constexpr int WIFI_STA=1,WIFI_AP_STA=3,WL_CONNECTED=3,WL_DISCONNECTED=7;
 uint32_t clockMs=0;uint32_t millis(){return clockMs;}void yield(){}
 struct IPAddress {uint32_t value;IPAddress(uint32_t v=0):value(v){}IPAddress(int a,int b,int c,int d):value(uint32_t(a)|(uint32_t(b)<<8)|(uint32_t(c)<<16)|(uint32_t(d)<<24)){}operator uint32_t()const{return value;}bool operator!=(IPAddress b)const{return value!=b.value;}};
 struct WiFiEventHandler{};
@@ -20,19 +20,21 @@ struct WiFiEventStationModeConnected{String ssid;};struct WiFiEventStationModeDi
 struct FakeWifi {
     int state=0,modeValue=WIFI_STA,disconnects=0,starts=0,persistentWrites=0;bool autoreconnect=false,ap=false;
     IPAddress ip{};String ssid,apName,apPassword;int apAuth=3;bool failAPConfig=false;std::vector<std::pair<String,String>> attempts;
+    bool deferDisconnectEvents=false,pendingDisconnectEvent=false,connectionStarted=false,connectSdkOnEnable=false,disconnectEventOnEnable=false;
     std::function<void(const WiFiEventStationModeConnected&)> connectedEvent;
     std::function<void(const WiFiEventStationModeGotIP&)> ipEvent;
     std::function<void(const WiFiEventStationModeDisconnected&)> disconnectedEvent;
     int status(){return state;}IPAddress localIP(){return ip;}IPAddress softAPIP(){return IPAddress(55);}String SSID(){return ssid;}
-    void persistent(bool on){if(on)++persistentWrites;}void mode(int m){modeValue=m;}void setAutoReconnect(bool on){autoreconnect=on;}
-    bool disconnect(bool=false,bool=false){++disconnects;state=0;ip=IPAddress();if(disconnectedEvent)disconnectedEvent({});return true;}
-    void begin(const char* s,const char* p){++starts;ssid=s;attempts.emplace_back(s,p);state=0;ip=IPAddress();}
+    void persistent(bool on){if(on)++persistentWrites;}void mode(int m){const bool enabling=!(modeValue&WIFI_STA) && (m&WIFI_STA);modeValue=m;if(enabling && disconnectEventOnEnable && disconnectedEvent)disconnectedEvent({});if(enabling && connectSdkOnEnable){state=WL_CONNECTED;ip=IPAddress(123);ssid="legacy-sdk-network";}}void setAutoReconnect(bool on){autoreconnect=on;}
+    bool disconnect(bool=false,bool=false){++disconnects;if(!(modeValue&WIFI_STA))return true;state=0;ip=IPAddress();connectionStarted=false;if(deferDisconnectEvents)pendingDisconnectEvent=true;else if(disconnectedEvent)disconnectedEvent({});return true;}
+    void deliverDisconnectEvent(){assert(pendingDisconnectEvent);pendingDisconnectEvent=false;connectionStarted=false;state=0;ip=IPAddress();if(disconnectedEvent)disconnectedEvent({});}
+    void begin(const char* s,const char* p){++starts;connectionStarted=true;ssid=s;attempts.emplace_back(s,p);state=0;ip=IPAddress();}
     void scanDelete(){}void softAPdisconnect(bool){ap=false;}
     template<class F>WiFiEventHandler onStationModeConnected(F f){connectedEvent=f;return {};}
     template<class F>WiFiEventHandler onStationModeGotIP(F f){ipEvent=f;return {};}
     template<class F>WiFiEventHandler onStationModeDisconnected(F f){disconnectedEvent=f;return {};}
-    void associate(const char* s){ssid=s;state=WL_CONNECTED;if(connectedEvent)connectedEvent({ssid});}
-    void obtainIP(uint32_t addr){ip=IPAddress(addr);if(ipEvent)ipEvent({ip});}
+    void associate(const char* s){if(deferDisconnectEvents && !connectionStarted)return;ssid=s;state=WL_DISCONNECTED;ip=IPAddress();if(connectedEvent)connectedEvent({ssid});}
+    void obtainIP(uint32_t addr){if(deferDisconnectEvents && !connectionStarted)return;state=WL_CONNECTED;ip=IPAddress(addr);if(ipEvent)ipEvent({ip});}
 } WiFi;
 struct FakeEsp {
     std::vector<uint8_t> flash=std::vector<uint8_t>(512,255);

@@ -1,7 +1,7 @@
 {
   "complete": true,
   "baseline_revision": "0b204c0e272cd5e7046de7f9779f448e95685c53",
-  "source_revision": "6acdbe62ca9c3feeee9810cc7f6b1a675ede3889",
+  "source_revision": "027cfe4535e5e79f380e7ba6855d14ef8719f1ef",
   "source_sha256": {
     "config.example.h": "21d37b9655336117f55d9f1a202da90a756cc9d9612bf1692f78578726a02416",
     "mqtt_discovery_policy.h": "9e21ddd7d08f172eb1415cd1043e05e48d31080030a30d72a4d3d23b699181f6",
@@ -11,9 +11,10 @@
     "wake-up.ino": "d3ed62f6df0ab8f6956ae9a4bdd5e15e72d4da678eefeddc19911045881f2d6f",
     "wifi_credential_store.h": "fc7ccd3c546aca2e2d61de3cc977f625fa50ba2d8bdbdc502c816232866395da",
     "wifi_credentials.h": "152a7e57f6691504404896147340384cee16462cf21d7b9a14f27533e2472237",
+    "wifi_mdns_lifecycle.h": "e0703d50bbb9a7d5b7b0115a28f1c247b8c21116e5b307eb9357a59f2c6fe974",
     "wifi_portal_access.h": "be4638e0affbaa1ef5ab1ea5f132462e11748af7550c1a9adb60f829e1267258",
     "wifi_provisioning_policy.h": "60bbb08dfa63c10c8c6e5fa7a6e283c2d9cbe2808ab34f3bccbf7c08a3b73ef1",
-    "wifi_provisioning_runtime.h": "994a0c9ba853100466e05ead194af00a9d61a4b3a40fe790c16f71f75bbfdce2"
+    "wifi_provisioning_runtime.h": "8df355578a2f7f121a8f2b64e01dc90583add4d39cb0bf9002576b6b66f5f114"
   },
   "fqbn": "esp8266:esp8266:generic:eesz=1M64",
   "cli_version": "arduino-cli  Version: 1.3.1 Commit: 08ff7e2b Date: 2025-08-28T13:51:41Z",
@@ -97,63 +98,63 @@
       "wm_nodebug_compile_verified": false
     },
     "on-manual-anonymous": {
-      "bin_bytes": 397856,
-      "sha256": "019e551b28d0ba35bcd94194af0ab64fe61291d2d7a35eccd8a24a8887766bbb",
+      "bin_bytes": 398016,
+      "sha256": "4fd5e43aca53f67fe93453660d3fc26ae5ff50f05e75e01265be6d20a2d600e8",
       "ram_bytes": 34616,
       "ram_report_capacity_bytes": 80192,
       "iram_bytes": 61231,
       "iram_report_capacity_bytes": 65536,
-      "flash_code_bytes": 358504,
+      "flash_code_bytes": 358664,
       "flash_code_report_capacity_bytes": 1048576,
       "filesystem_offset_bytes": 962560,
       "irom_capacity_bytes": 958448,
-      "remaining_before_fs_bytes": 564704,
-      "remaining_irom_bytes": 599944,
+      "remaining_before_fs_bytes": 564544,
+      "remaining_irom_bytes": 599784,
       "wm_nodebug_compile_verified": true
     },
     "on-manual-auth": {
-      "bin_bytes": 397888,
-      "sha256": "f0df2f8c4605005a31e109a6a5cc3dccd8285e6fce175bf52ad4a7e6b9b8b317",
+      "bin_bytes": 398048,
+      "sha256": "f9b2b94c9a2166d1c863b2a27ba24df178e534466428bdbdb0d996faa68677a1",
       "ram_bytes": 34624,
       "ram_report_capacity_bytes": 80192,
       "iram_bytes": 61231,
       "iram_report_capacity_bytes": 65536,
-      "flash_code_bytes": 358520,
+      "flash_code_bytes": 358680,
       "flash_code_report_capacity_bytes": 1048576,
       "filesystem_offset_bytes": 962560,
       "irom_capacity_bytes": 958448,
-      "remaining_before_fs_bytes": 564672,
-      "remaining_irom_bytes": 599928,
+      "remaining_before_fs_bytes": 564512,
+      "remaining_irom_bytes": 599768,
       "wm_nodebug_compile_verified": true
     },
     "on-mdns-anonymous": {
-      "bin_bytes": 422304,
-      "sha256": "af0b8c7c6908e4256663888cde59d2e5b2ee1f75ae48ed72e88400b3b1748880",
+      "bin_bytes": 422528,
+      "sha256": "a346f0e63d6f4db8a76b07f99da22e039891c5b5cc3397bfc6e57c5f26ffa687",
       "ram_bytes": 36060,
       "ram_report_capacity_bytes": 80192,
       "iram_bytes": 61599,
       "iram_report_capacity_bytes": 65536,
-      "flash_code_bytes": 381324,
+      "flash_code_bytes": 381548,
       "flash_code_report_capacity_bytes": 1048576,
       "filesystem_offset_bytes": 962560,
       "irom_capacity_bytes": 958448,
-      "remaining_before_fs_bytes": 540256,
-      "remaining_irom_bytes": 577124,
+      "remaining_before_fs_bytes": 540032,
+      "remaining_irom_bytes": 576900,
       "wm_nodebug_compile_verified": true
     },
     "C": {
-      "bin_bytes": 422336,
-      "sha256": "f83ad6d87ff8488fce33c96c5ab9b1615b5e680b369949cbdc26d4d5ad675e5a",
+      "bin_bytes": 422560,
+      "sha256": "fc337a6d202d90551d6428759ba14e8a3bcf0df069704bf340e79e993a8eaa6a",
       "ram_bytes": 36068,
       "ram_report_capacity_bytes": 80192,
       "iram_bytes": 61599,
       "iram_report_capacity_bytes": 65536,
-      "flash_code_bytes": 381340,
+      "flash_code_bytes": 381564,
       "flash_code_report_capacity_bytes": 1048576,
       "filesystem_offset_bytes": 962560,
       "irom_capacity_bytes": 958448,
-      "remaining_before_fs_bytes": 540224,
-      "remaining_irom_bytes": 577108,
+      "remaining_before_fs_bytes": 540000,
+      "remaining_irom_bytes": 576884,
       "wm_nodebug_compile_verified": true
     },
     "legacy-config": {
@@ -172,24 +173,24 @@
       "wm_nodebug_compile_verified": false
     },
     "on-ha-pwm-tacho-off": {
-      "bin_bytes": 408816,
-      "sha256": "1502f2edf52ffa0fc7001d1302dd963d5d4bf686c92356f4e24d1017ae096c11",
-      "ram_bytes": 33844,
+      "bin_bytes": 409040,
+      "sha256": "ecb08b1b03993991f95e2b4728ba882e2d2b9dc3730896ab92b0b9fe47ee6249",
+      "ram_bytes": 33852,
       "ram_report_capacity_bytes": 80192,
       "iram_bytes": 60835,
       "iram_report_capacity_bytes": 65536,
-      "flash_code_bytes": 369452,
+      "flash_code_bytes": 369676,
       "flash_code_report_capacity_bytes": 1048576,
       "filesystem_offset_bytes": 962560,
       "irom_capacity_bytes": 958448,
-      "remaining_before_fs_bytes": 553744,
-      "remaining_irom_bytes": 588996,
+      "remaining_before_fs_bytes": 553520,
+      "remaining_irom_bytes": 588772,
       "wm_nodebug_compile_verified": true
     }
   },
   "bin_deltas_bytes": {
     "B-A": 0,
-    "C-B": 96816,
-    "C-A": 96816
+    "C-B": 97040,
+    "C-A": 97040
   }
 }

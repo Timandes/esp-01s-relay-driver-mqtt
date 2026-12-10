@@ -10,6 +10,9 @@
 extern "C" {
 #include <user_interface.h>
 }
+#ifdef MQTT_MDNS_DISCOVERY_ENABLED
+#include "wifi_mdns_lifecycle.h"
+#endif
 inline void provisioningBegin();
 inline void provisioningProcess();
 inline provisioning::SubmitResult provisioningSubmit(const provisioning::Credentials&);
@@ -116,7 +119,11 @@ inline void closePortal(){
     // Stop public server handles and destroy the manager instead; application owns STA.
     if(manager->server)manager->server->stop();
     if(manager->dnsServer)manager->dnsServer->stop();
-    manager.reset();WiFi.scanDelete();WiFi.softAPdisconnect(false);WiFi.mode(WIFI_STA);WiFi.persistent(false);
+    manager.reset();WiFi.scanDelete();
+#ifdef MQTT_MDNS_DISCOVERY_ENABLED
+    provisioning::leaveAccessPointMdnsGroup();
+#endif
+    WiFi.softAPdisconnect(false);WiFi.mode(WIFI_STA);WiFi.persistent(false);
 }
 }
 inline void provisioningRequestPortal(){
@@ -127,6 +134,8 @@ namespace provisioning_runtime {
 static provisioning::CredentialStore<decltype(LittleFS)> store(LittleFS);
 static provisioning::Credentials attempt{};
 static bool attemptActive=false,associated=false,ipReceived=false;
+static bool connectionPending=false,waitingForDisconnect=false;
+static uint32_t pendingConnectionAt=0;
 static uint32_t linkGeneration=0;
 static WiFiEventHandler connectedHandler,ipHandler,disconnectedHandler;
 inline bool mountStorage(){
@@ -157,9 +166,28 @@ inline bool validConfiguration(){
     return true;
 }
 inline void beginConnection(const provisioning::Credentials& credentials){
-    attempt=credentials;attemptActive=true;associated=false;ipReceived=false;
+    attempt=credentials;attemptActive=false;associated=false;ipReceived=false;
+    // An associated station waiting for DHCP is not WL_CONNECTED yet, but
+    // its queued disconnect must also finish before a new attempt starts.
+    connectionPending=true;
     mqttRuntimeNetworkChanged();WiFi.persistent(false);WiFi.setAutoReconnect(false);
-    WiFi.disconnect(false,false);WiFi.mode(manager?WIFI_AP_STA:WIFI_STA);
+    // Core ignores disconnect() with STA disabled (first-setup portal).
+    // Enable it first so SDK reconnects are drained before our begin.
+    WiFi.mode(manager?WIFI_AP_STA:WIFI_STA);
+    // mode() can yield and deliver an older event; arm for this disconnect
+    // only after it returns, before issuing the SDK operation.
+    waitingForDisconnect=true;pendingConnectionAt=millis();
+    WiFi.disconnect(false,false);
+}
+inline void startPendingConnection(){
+    if(!connectionPending)return;
+    if(waitingForDisconnect){
+        // Keep servicing the main loop while the old SDK disconnect completes.
+        // A lost callback must not hold a disconnected station indefinitely.
+        if(WiFi.status()==WL_CONNECTED || uint32_t(millis()-pendingConnectionAt)<1000)return;
+        waitingForDisconnect=false;
+    }
+    connectionPending=false;attemptActive=true;
     WiFi.begin(attempt.ssid,attempt.password);
 }
 inline provisioning::NetworkState snapshot(){
@@ -194,7 +222,7 @@ inline void provisioningBegin(){
         mqttRuntimeNetworkChanged();
     });
     disconnectedHandler=WiFi.onStationModeDisconnected([](const WiFiEventStationModeDisconnected&){
-        ++linkGeneration;associated=false;ipReceived=false;mqttRuntimeNetworkChanged();
+        ++linkGeneration;associated=false;ipReceived=false;waitingForDisconnect=false;mqttRuntimeNetworkChanged();
     });
     storeReady=mountStorage();
     const auto loaded=storeReady?store.load(saved):provisioning::LoadResult::IoError;
@@ -219,6 +247,7 @@ inline void provisioningProcess(){
         if(wasBusy){result="restoring_previous";if(!*lastError)lastError="connection_failed";}
         beginConnection(saved);
     }else if(effects.connect==provisioning::ConnectTarget::Disconnect){
+        connectionPending=false;waitingForDisconnect=false;
         attemptActive=false;associated=false;ipReceived=false;attempt=provisioning::Credentials{};
         WiFi.persistent(false);WiFi.setAutoReconnect(false);WiFi.disconnect(false,false);result="connection_failed";if(!*lastError)lastError="connection_failed";
     }
@@ -236,6 +265,7 @@ inline void provisioningProcess(){
         result=net.ready()?"previous_network_restored":*saved.ssid?"previous_network_unavailable":"connection_failed";
     }
     if(effects.closePortal)closePortal();
+    startPendingConnection();
     if(net.ready() && !policy.busy())WiFi.setAutoReconnect(true);
 }
 

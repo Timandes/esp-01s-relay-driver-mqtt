@@ -28,8 +28,11 @@ build/tests/wifi-store
 c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined tests/wifi_portal_test.cpp -o build/tests/wifi-portal
 build/tests/wifi-portal
 
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes/provisioning tests/wifi_mdns_lifecycle_test.cpp -o build/tests/wifi-mdns-lifecycle
+build/tests/wifi-mdns-lifecycle
+
 c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes/provisioning tests/wifi_runtime_test.cpp -o build/tests/wifi-runtime
-for scenario in ap-security inter-tick-reconnect stale-sdk blank-fs bad-fs bad-ap portal success timeout store-failure mqtt-only; do
+for scenario in first-ap-mode-event first-ap-only ap-security inter-tick-reconnect deferred-disconnect disconnect-before-ip disconnect-no-event disconnect-no-event-wrap stale-sdk blank-fs bad-fs bad-ap portal success timeout store-failure mqtt-only; do
   build/tests/wifi-runtime "$scenario"
 done
 
