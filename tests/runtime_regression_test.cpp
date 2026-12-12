@@ -5,7 +5,11 @@ int main(int argc,char** argv) {
  assert(argc==2);
  std::string scenario=argv[1];
  mqttLedBegin();mqttRuntimeBegin();mqttRuntimeTick();
- if(scenario=="srv-change" || scenario=="zero-port") {
+ if(scenario=="explicit-switch") {
+   MDNS.answer("one._mqtt._tcp.local",20,1883);mqttRuntimeTick();assert(mqttRuntimeReady());
+   mqttRuntimeNetworkChanged();assert(!mqttRuntimeReady());
+   mqttRuntimeTick();assert(MDNS.removes==1 && client.attempts==1);
+ } else if(scenario=="srv-change" || scenario=="zero-port") {
    MDNS.answer("one._mqtt._tcp.local",20,1883);
    MDNS.answer("one._mqtt._tcp.local",20,scenario=="zero-port"?0:1884,true,MDNSResponder::AnswerType::HostDomainAndPort);
    mqttRuntimeTick();

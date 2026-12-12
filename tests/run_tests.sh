@@ -17,6 +17,34 @@ done
 c++ -std=c++11 -Wall -Wextra -Werror -Itests/fakes -DLEGACY_CONFIG tests/runtime_test.cpp -o build/tests/legacy-test
 build/tests/legacy-test
 c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes -DMQTT_MDNS_DISCOVERY_ENABLED tests/runtime_regression_test.cpp -o build/tests/regression
-for scenario in srv-change zero-port remaining-address removed-backup same-ip same-ip-during-connect rapid-failures-led success-resets-retry; do
+for scenario in explicit-switch srv-change zero-port remaining-address removed-backup same-ip same-ip-during-connect rapid-failures-led success-resets-retry; do
   build/tests/regression "$scenario"
 done
+
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined tests/wifi_policy_test.cpp -o build/tests/wifi-policy
+build/tests/wifi-policy
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined tests/wifi_store_test.cpp -o build/tests/wifi-store
+build/tests/wifi-store
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined tests/wifi_portal_test.cpp -o build/tests/wifi-portal
+build/tests/wifi-portal
+
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes/provisioning tests/wifi_mdns_lifecycle_test.cpp -o build/tests/wifi-mdns-lifecycle
+build/tests/wifi-mdns-lifecycle
+
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes/provisioning tests/wifi_runtime_test.cpp -o build/tests/wifi-runtime
+for scenario in first-ap-mode-event first-ap-only ap-security inter-tick-reconnect deferred-disconnect disconnect-before-ip disconnect-no-event disconnect-no-event-wrap stale-sdk blank-fs bad-fs bad-ap portal success timeout store-failure mqtt-only; do
+  build/tests/wifi-runtime "$scenario"
+done
+
+arduinojson_include="${ARDUINOJSON_INCLUDE:-}"
+if [ -z "$arduinojson_include" ]; then
+  for candidate in "$HOME/Documents/Arduino/libraries/ArduinoJson/src" "$HOME/Arduino/libraries/ArduinoJson/src"; do
+    if [ -f "$candidate/ArduinoJson.h" ]; then arduinojson_include="$candidate"; break; fi
+  done
+fi
+if [ ! -f "$arduinojson_include/ArduinoJson.h" ]; then
+  echo "Set ARDUINOJSON_INCLUDE to the installed ArduinoJson 7 src directory" >&2
+  exit 1
+fi
+c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -Itests/fakes/provisioning -I"$arduinojson_include" tests/wifi_command_test.cpp -o build/tests/wifi-command
+build/tests/wifi-command

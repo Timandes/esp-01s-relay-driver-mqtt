@@ -17,7 +17,7 @@ all: build
 # 编译项目
 build:
 	@echo "开始编译项目..."
-	arduino-cli compile --fqbn $(FQBN) $(INO_FILE) --output-dir $(BUILD_DIR) && \
+	arduino-cli compile --fqbn $(FQBN) $(INO_FILE) --output-dir $(BUILD_DIR) --build-property compiler.cpp.extra_flags=-DWM_NODEBUG && \
 	echo "编译成功完成！" && \
 	echo "生成的文件在 $(BUILD_DIR) 目录：" && \
 	ls -la $(BUILD_DIR) || \

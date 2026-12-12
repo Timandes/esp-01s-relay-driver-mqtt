@@ -88,12 +88,19 @@ WiFiClient wiFiClient;
 PubSubClient client(wiFiClient);
 
 
+void provisioningBegin();
+void provisioningProcess();
+
 void initWifiSta() {
+#ifdef WIFI_PROVISIONING_ENABLED
+  provisioningBegin();
+#else
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWD);
   Serial.println("Preparing Wi-Fi");
+#endif
 }
 
 String toString(byte *c, unsigned int len) {
@@ -136,7 +143,13 @@ void switchOnComputer() {
   Serial.println("DONE");
 }
 
+#ifdef WIFI_PROVISIONING_ENABLED
+bool provisioningHandleMqttCommand(const char*,const byte*,unsigned int);
+#endif
 void mqttMessageArrived(char *topic, byte *payload, unsigned int payloadLen) {
+#ifdef WIFI_PROVISIONING_ENABLED
+  if (provisioningHandleMqttCommand(topic, payload, payloadLen)) return;
+#endif
   String message = toString(payload, payloadLen);
   Serial.print("Got message: ");
   Serial.println(message);
@@ -184,6 +197,9 @@ String composeClientId() {
 
 bool subscribeMqttTopic() {
   if (!client.subscribe(MQTT_COMMAND_TOPIC)) return false;
+#ifdef WIFI_PROVISIONING_ENABLED
+  if (!client.subscribe(WIFI_CONFIG_MQTT_COMMAND_TOPIC)) return false;
+#endif
 #ifdef PWM_ENABLED
   if (!client.subscribe(PWM_MQTT_COMMAND_TOPIC)) return false;
 #endif
@@ -191,6 +207,7 @@ bool subscribeMqttTopic() {
 }
 
 #include "mqtt_runtime.h"
+#include "wifi_provisioning_runtime.h"
 
 void toggleGpio() {
   Serial.println("Toggling GPIO...");
@@ -375,6 +392,9 @@ void publishDueStatus() {
   if (homeAssistantDue) {
     homeAssistantDue = false;
     initHomeAssistantDevice();
+#ifdef WIFI_PROVISIONING_ENABLED
+    provisioningPublishHomeAssistantButton();
+#endif
 #ifdef PWM_ENABLED
     pwm_init_home_assistant_device();
 #endif
@@ -430,6 +450,9 @@ void setup() {
 }
 
 void loop() {
+#ifdef WIFI_PROVISIONING_ENABLED
+  provisioningProcess();
+#endif
   mqttRuntimeTick();
   if (mqttRuntimeReady()) {
     client.loop();

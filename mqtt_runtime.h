@@ -175,6 +175,10 @@ inline void mqttLedBegin() {
 #endif
 }
 inline void mqttLedSetPwmError(bool failed) { mqtt_runtime::pwmError = failed; }
+inline void mqttRuntimeNetworkChanged() {
+    mqtt_runtime::networkLost = true;
+    mqtt_runtime::setLed(mqtt_runtime::LedState::Offline);
+}
 inline void mqttRuntimeBegin() {
     mqtt_runtime::disconnectHandler = WiFi.onStationModeDisconnected(
         [](const WiFiEventStationModeDisconnected&) {
